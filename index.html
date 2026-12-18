@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Anna Nails · Prendre rendez-vous</title>
+<meta name="description" content="Réserve ton rendez-vous ongles en ligne : choisis ta prestation et ton créneau en quelques secondes.">
+<meta property="og:title" content="Anna Nails · Prendre rendez-vous">
+<meta property="og:description" content="Choisis ta prestation et ton créneau en quelques secondes.">
+<meta name="theme-color" content="#fbeef1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💅</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+  :root {
+    --bg: #fdf6f7;
+    --blush: #f9dde4;
+    --rose: #d9879c;
+    --rose-deep: #b8657b;
+    --rose-soft: #fdf0f3;
+    --line: #f3dbe1;
+    --ink: #4a2e36;
+    --muted: #9d7c85;
+    --white: #fff;
+    --ok: #7fb59a;
+    --radius: 26px;
+    --serif: 'Cormorant Garamond', Georgia, serif;
+    --sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; min-height: 100vh; font-family: var(--sans); color: var(--ink); background: var(--bg);
+    background-image:
+      radial-gradient(60rem 40rem at 110% -10%, #f8d7e1 0%, transparent 60%),
+      radial-gradient(50rem 36rem at -20% 10%, #f4e4f2 0%, transparent 60%),
+      radial-gradient(40rem 30rem at 50% 110%, #fde9e1 0%, transparent 60%);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--rose); outline-offset: 3px; }
+
+  /* ── En-tête ── */
+  header { text-align: center; padding: 56px 20px 30px; position: relative; }
+  .brand { font-family: var(--serif); font-style: italic; font-weight: 500; font-size: clamp(48px, 11vw, 74px); line-height: .95;
+    margin: 0; color: var(--ink); letter-spacing: -.5px; }
+  .brand span { color: var(--rose); }
+  .ornament { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 16px 0 12px; color: var(--rose); }
+  .ornament::before, .ornament::after { content: ''; width: 42px; height: 1px; background: linear-gradient(90deg, transparent, var(--rose)); }
+  .ornament::after { transform: scaleX(-1); }
+  .tagline { margin: 0; color: var(--muted); font-size: 15px; letter-spacing: .3px; }
+  .sparkle { position: absolute; color: var(--rose); opacity: .55; animation: twinkle 3.6s ease-in-out infinite; pointer-events: none; }
+  .s1 { top: 40px; left: 14%; font-size: 18px; } .s2 { top: 96px; right: 13%; font-size: 13px; animation-delay: 1.2s; }
+  .s3 { top: 128px; right: 24%; font-size: 9px; animation-delay: 2.1s; }
+  @keyframes twinkle { 0%, 100% { opacity: .15; transform: scale(.8) rotate(0); } 50% { opacity: .7; transform: scale(1.1) rotate(20deg); } }
+
+  main { max-width: 620px; margin: 0 auto; padding: 0 14px 40px; }
+  .card { background: rgba(255, 255, 255, .86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 30px 70px -40px rgba(184, 101, 123, .45);
+    padding: 26px 22px 24px; }
+  @media (min-width: 560px) { .card { padding: 34px 34px 30px; } }
+
+  /* ── Étapes ── */
+  .steps { display: flex; gap: 6px; margin: 0 0 24px; padding: 0; list-style: none; }
+  .steps li { flex: 1; text-align: center; font-size: 12px; color: var(--muted); letter-spacing: .3px; }
+  .steps li::before { content: ''; display: block; height: 4px; border-radius: 4px; background: var(--line); margin-bottom: 8px; transition: background .4s; }
+  .steps li.on { color: var(--rose-deep); font-weight: 600; }
+  .steps li.on::before, .steps li.done::before { background: linear-gradient(90deg, #eba9b9, var(--rose)); }
+
+  h2 { font-family: var(--serif); font-weight: 600; font-size: 30px; margin: 0 0 4px; line-height: 1.1; }
+  .sub { color: var(--muted); margin: 0 0 20px; font-size: 15px; }
+  .view { animation: rise .45s cubic-bezier(.2, .7, .2, 1); }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+  /* ── Prestations ── */
+  .services { display: grid; gap: 10px; }
+  .service { text-align: left; width: 100%; background: var(--white); border: 1.5px solid var(--line); border-radius: 20px;
+    padding: 16px 18px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center;
+    transition: border-color .2s, transform .2s, box-shadow .2s; }
+  .service:hover { border-color: #ecbac7; transform: translateY(-1px); box-shadow: 0 10px 24px -18px rgba(184, 101, 123, .6); }
+  .service[aria-pressed="true"] { border-color: var(--rose); background: var(--rose-soft); }
+  .service .name { font-weight: 600; font-size: 16px; }
+  .service .desc { grid-column: 1 / -1; color: var(--muted); font-size: 14px; line-height: 1.45; }
+  .meta { display: flex; gap: 6px; align-items: center; justify-self: end; }
+  .chip { font-size: 12.5px; padding: 4px 10px; border-radius: 999px; background: var(--rose-soft); color: var(--rose-deep); white-space: nowrap; }
+  .price { font-weight: 600; color: var(--ink); font-size: 15px; white-space: nowrap; }
+
+  /* ── Semaine / jours / heures ── */
+  .weekbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .weekbar strong { font-family: var(--serif); font-size: 22px; font-weight: 600; }
+  .round { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--white);
+    display: grid; place-items: center; font-size: 18px; color: var(--rose-deep); transition: background .2s; }
+  .round:hover:not(:disabled) { background: var(--rose-soft); }
+  .round:disabled { opacity: .35; cursor: default; }
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 20px; }
+  .day { border: 1.5px solid var(--line); background: var(--white); border-radius: 16px; padding: 9px 0 8px; text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 1px; transition: all .2s; min-width: 0; }
+  .day .dn { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  .day .dd { font-family: var(--serif); font-size: 23px; font-weight: 600; line-height: 1.1; }
+  .day .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--rose); margin-top: 3px; }
+  .day:hover:not(:disabled) { border-color: #ecbac7; }
+  .day[aria-pressed="true"] { background: var(--rose); border-color: var(--rose); color: var(--white); box-shadow: 0 10px 20px -12px rgba(184, 101, 123, .9); }
+  .day[aria-pressed="true"] .dn { color: rgba(255, 255, 255, .85); }
+  .day[aria-pressed="true"] .dot { background: var(--white); }
+  .day:disabled { background: transparent; border-style: dashed; cursor: default; opacity: .5; }
+  .day:disabled .dot { visibility: hidden; }
+  .slots-title { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; margin: 16px 0 8px; }
+  .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
+  .slot { border: 1.5px solid #f1ccd6; background: var(--rose-soft); color: var(--rose-deep); border-radius: 14px; padding: 11px 0;
+    font-weight: 600; font-size: 15px; transition: all .18s; }
+  .slot:hover { background: #fbe3e9; }
+  .slot[aria-pressed="true"] { background: var(--rose); border-color: var(--rose); color: var(--white); }
+  .notice { text-align: center; background: linear-gradient(160deg, #fff8fa, #fdeef2); border: 1.5px dashed #efc3cf; border-radius: 22px;
+    padding: 28px 22px; color: var(--ink); }
+  .notice .big { font-size: 32px; margin-bottom: 6px; }
+  .notice h3 { font-family: var(--serif); font-size: 24px; margin: 0 0 6px; font-weight: 600; }
+  .notice p { margin: 0; color: var(--muted); line-height: 1.55; font-size: 15px; }
+  .notice .link { margin-top: 14px; }
+
+  /* ── Récap, formulaire ── */
+  .recap { background: var(--rose-soft); border-radius: 20px; padding: 16px 18px; margin-bottom: 20px; display: grid; gap: 6px; font-size: 15px; }
+  .recap div { display: flex; justify-content: space-between; gap: 12px; }
+  .recap span { color: var(--muted); }
+  .recap b { text-align: right; }
+  label { display: block; font-size: 14px; font-weight: 500; margin: 0 0 6px; }
+  .field { margin-bottom: 14px; }
+  .hint { font-weight: 400; color: var(--muted); }
+  input, textarea { width: 100%; border: 1.5px solid var(--line); border-radius: 16px; padding: 13px 15px; background: var(--white);
+    font-size: 16px; transition: border-color .2s, box-shadow .2s; }
+  input:focus, textarea:focus { outline: none; border-color: var(--rose); box-shadow: 0 0 0 4px rgba(217, 135, 156, .15); }
+  textarea { min-height: 84px; resize: vertical; }
+  .check-row { display: flex; gap: 12px; align-items: flex-start; font-weight: 400; font-size: 14.5px; line-height: 1.45; margin: 4px 0 10px; cursor: pointer; }
+  .check-row input { width: 20px; height: 20px; flex: 0 0 20px; margin: 1px 0 0; accent-color: var(--rose); padding: 0; }
+  .privacy { font-size: 12.5px; color: var(--muted); line-height: 1.5; margin: 0; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+  /* ── Boutons ── */
+  .actions { display: flex; gap: 10px; margin-top: 22px; align-items: center; }
+  .btn { white-space: nowrap; border: 0; border-radius: 999px; padding: 15px 26px; font-weight: 600; font-size: 16px; transition: transform .15s, box-shadow .2s, opacity .2s; }
+  .btn.primary { flex: 1; color: var(--white); background: linear-gradient(135deg, #e39aad, var(--rose) 55%, #c9748b);
+    box-shadow: 0 14px 26px -14px rgba(184, 101, 123, .95); }
+  .btn.primary:hover:not(:disabled) { transform: translateY(-1px); }
+  .btn.primary:disabled { opacity: .45; cursor: default; box-shadow: none; }
+  .btn.ghost { background: transparent; color: var(--rose-deep); padding: 15px 10px; }
+  .btn.soft { background: var(--rose-soft); color: var(--rose-deep); flex: 1; }
+  .btn.danger { background: transparent; color: #b55b6c; border: 1.5px solid #efc3cf; flex: 1; }
+  .spin { display: inline-block; width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, .5); border-top-color: #fff; border-radius: 50%;
+    animation: spin .8s linear infinite; vertical-align: -3px; margin-right: 8px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error { background: #fff1f2; color: #a8475b; border-radius: 14px; padding: 11px 14px; font-size: 14px; margin-top: 14px; }
+
+  /* ── Confirmation ── */
+  .done { text-align: center; padding: 6px 0 4px; }
+  .check { width: 74px; height: 74px; border-radius: 50%; margin: 0 auto 16px; display: grid; place-items: center;
+    background: radial-gradient(circle at 30% 30%, #fbe3ea, #f4c4d1); color: var(--rose-deep); font-size: 34px; animation: pop .6s cubic-bezier(.2, 1.4, .4, 1); }
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+  .done h2 { font-size: 34px; }
+  .done .recap { text-align: left; margin-top: 18px; }
+  .small { font-size: 14px; color: var(--muted); line-height: 1.55; }
+
+  /* ── Chargement ── */
+  .skel { border-radius: 20px; height: 74px; margin-bottom: 10px;
+    background: linear-gradient(100deg, #fbeef1 30%, #fff 50%, #fbeef1 70%); background-size: 300% 100%; animation: shimmer 1.4s infinite; }
+  @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+  footer { text-align: center; color: var(--muted); font-size: 14px; padding: 6px 20px 40px; }
+  footer a { color: var(--rose-deep); text-decoration: none; font-weight: 500; }
+  footer .sep { margin: 0 8px; opacity: .5; }
+  a { color: var(--rose-deep); }
+  @media (max-width: 380px) { .day .dd { font-size: 19px; } .day .dn { font-size: 10px; letter-spacing: .2px; } .days { gap: 4px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <span class="sparkle s1" aria-hidden="true">✦</span><span class="sparkle s2" aria-hidden="true">✦</span><span class="sparkle s3" aria-hidden="true">✦</span>
+  <h1 class="brand" id="brand">Anna <span>Nails</span></h1>
+  <div class="ornament" aria-hidden="true">✿</div>
+  <p class="tagline" id="tagline">Prothésiste ongulaire · sur rendez-vous</p>
+</header>
+
+<main>
+  <div class="card" id="app" aria-live="polite">
+    <div class="skel"></div><div class="skel"></div><div class="skel"></div>
+  </div>
+</main>
+
+<footer id="footer"></footer>
+
+<script>
+(() => {
+  const API = window.ANNA_API;
+  const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+  const JC = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
+  const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  const MC = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  const app = document.getElementById('app');
+  const params = new URLSearchParams(location.search);
+  const manage = params.get('rdv') && params.get('t') ? { id: params.get('rdv'), t: params.get('t') } : null;
+
+  const state = { salon: null, semaines: [], rdv: null, step: 'service', presta: null, week: 0, date: null, heure: null,
+    form: { nom: '', tel: '', email: '', note: '', rappels: true }, error: '', busy: false, done: null };
+
+  // ── outils ──
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const d = ymd => { const [y, m, j] = ymd.split('-').map(Number); return new Date(y, m - 1, j); };
+  const hm = s => s.replace(/^0(\d)/, '$1').replace(':', 'h');
+  const duree = min => { const h = Math.floor(min / 60), m = min % 60; return h ? h + ' h' + (m ? ' ' + String(m).padStart(2, '0') : '') : m + ' min'; };
+  const longDate = ymd => { const x = d(ymd); return JOURS[x.getDay()] + ' ' + x.getDate() + ' ' + MOIS[x.getMonth()]; };
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const presta = () => state.salon.prestations.find(p => p.id === state.presta);
+  const slotsOf = (jour) => (jour.creneaux[presta().duree] || []);
+  const prix = p => p.prix != null ? new Intl.NumberFormat('fr-BE', { style: 'currency', currency: 'EUR', maximumFractionDigits: p.prix % 1 ? 2 : 0 }).format(p.prix) : '';
+
+  async function call(action, body, query) {
+    const url = API + '?api=' + action + (query ? '&' + new URLSearchParams(query) : '');
+    const res = await fetch(url, body ? { method: 'POST', body: JSON.stringify(body) } : {});
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const text = await res.text();
+    try { return JSON.parse(text); } catch (e) {
+      // Le bot répond, mais pas avec le calendrier : sa version en ligne n'a pas encore la prise de rendez-vous.
+      const err = new Error('pas-active'); err.pasActive = true; throw err;
+    }
+  }
+
+  async function load() {
+    try {
+      const data = manage ? await call('rdv', null, { id: manage.id, t: manage.t }) : await call('site');
+      if (data.salon) applySalon(data.salon);
+      if (data.erreur) return renderMessage('🌸', 'Oups', data.erreur, true);
+      state.semaines = data.semaines || [];
+      if (manage) { state.rdv = data.rdv; state.presta = data.rdv.prestation_id; state.step = 'manage'; }
+      render();
+    } catch (e) {
+      if (e.pasActive) return renderMessage('🌸', 'Bientôt disponible', 'La réservation en ligne n\'est pas encore activée. En attendant, contacte Anna directement.');
+      renderMessage('🌧', 'Connexion impossible', 'Le calendrier n\'a pas pu se charger. Vérifie ta connexion et réessaie.', false, true);
+    }
+  }
+
+  function applySalon(s) {
+    state.salon = s;
+    const parts = s.nom.split(' ');
+    document.getElementById('brand').innerHTML = parts.length > 1 ? esc(parts.slice(0, -1).join(' ')) + ' <span>' + esc(parts[parts.length - 1]) + '</span>' : esc(s.nom);
+    document.getElementById('tagline').textContent = s.accroche || '';
+    document.title = s.nom + ' · Prendre rendez-vous';
+    const f = [];
+    if (s.instagram) f.push('<a href="https://instagram.com/' + encodeURIComponent(s.instagram) + '" target="_blank" rel="noopener">@' + esc(s.instagram) + '</a>');
+    if (s.telephone) f.push('<a href="tel:' + esc(s.telephone.replace(/\s/g, '')) + '">' + esc(s.telephone) + '</a>');
+    document.getElementById('footer').innerHTML = (f.length ? f.join('<span class="sep">·</span>') + '<br>' : '') +
+      '<span style="opacity:.75">Réservation en ligne · confirmation immédiate par e-mail</span>';
+  }
+
+  function renderMessage(icon, title, text, withHome, retry) {
+    app.innerHTML = `<div class="view notice"><div class="big">${icon}</div><h3>${esc(title)}</h3><p>${esc(text)}</p>
+      ${retry ? '<div class="actions"><button class="btn primary" id="retry">Réessayer</button></div>' : ''}
+      ${withHome ? '<div class="link"><a href="' + location.pathname + '">Prendre un rendez-vous</a></div>' : ''}</div>`;
+    const r = document.getElementById('retry');
+    if (r) r.onclick = () => { app.innerHTML = '<div class="skel"></div><div class="skel"></div>'; load(); };
+  }
+
+  function stepsBar() {
+    const order = ['service', 'slot', 'form', 'done'];
+    const labels = { service: 'Prestation', slot: 'Créneau', form: state.rdv ? 'Vérifier' : 'Tes infos', done: state.rdv ? 'Modifié' : 'Confirmé' };
+    const i = order.indexOf(state.step);
+    return '<ol class="steps">' + order.map((s, k) => `<li class="${k < i ? 'done' : k === i ? 'on' : ''}">${labels[s]}</li>`).join('') + '</ol>';
+  }
+
+  let lastStep = null;
+  function render() {
+    const v = { service: viewService, slot: viewSlot, form: viewForm, done: viewDone, manage: viewManage }[state.step];
+    app.innerHTML = '<div class="' + (state.step !== lastStep ? 'view' : '') + '">' + v() + '</div>';
+    lastStep = state.step;
+    bind();
+  }
+
+  // ── 1. Prestation ──
+  function viewService() {
+    const s = state.salon;
+    return stepsBar() + `<h2>${state.rdv ? 'Ta prestation' : 'Choisis ta prestation'}</h2>
+      <p class="sub">${state.rdv ? 'Garde la même ou choisis-en une autre.' : 'Tu pourras choisir ton créneau juste après.'}</p>
+      <div class="services">${s.prestations.map(p => `
+        <button class="service" data-presta="${esc(p.id)}" aria-pressed="${p.id === state.presta}">
+          <span class="name">${esc(p.nom)}</span>
+          <span class="meta"><span class="chip">${duree(p.duree)}</span>${p.prix != null ? `<span class="price">${prix(p)}</span>` : ''}</span>
+          ${p.description ? `<span class="desc">${esc(p.description)}</span>` : ''}
+        </button>`).join('')}
+      </div>
+      ${state.rdv ? '<div class="actions"><button class="btn ghost" data-go="manage">← Retour</button></div>' : ''}`;
+  }
+
+  // ── 2. Créneau ──
+  function firstAvailable() {
+    for (let w = 0; w < state.semaines.length; w++) {
+      const jour = state.semaines[w].jours.find(j => slotsOf(j).length);
+      if (jour) return { w, date: jour.date };
+    }
+    return null;
+  }
+
+  function viewSlot() {
+    const weeks = state.semaines, wk = weeks[state.week], p = presta();
+    const lundi = d(wk.lundi), dim = d(wk.jours[6].date);
+    const range = lundi.getMonth() === dim.getMonth()
+      ? `${lundi.getDate()} – ${dim.getDate()} ${MC[dim.getMonth()]}` : `${lundi.getDate()} ${MC[lundi.getMonth()]} – ${dim.getDate()} ${MC[dim.getMonth()]}`;
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    let body;
+    if (!wk.fixee) {
+      body = `<div class="notice"><div class="big">🌸</div><h3>Horaires pas encore fixés</h3>
+        <p>Anna n'a pas encore publié ses horaires pour cette semaine.<br>Elle les ajoute au fil des jours : repasse très bientôt&nbsp;!</p>
+        ${nextOpenWeek() != null ? '<div class="link"><button class="btn soft" data-week="' + nextOpenWeek() + '">Voir la première semaine disponible</button></div>' : ''}</div>`;
+    } else {
+      const dayBtns = wk.jours.map(j => {
+        const n = slotsOf(j).length, x = d(j.date), past = x < today;
+        const label = !j.ouvert ? 'fermé' : past ? 'passé' : n ? n + ' créneau' + (n > 1 ? 'x' : '') : 'complet';
+        return `<button class="day" data-date="${j.date}" ${n ? '' : 'disabled'} aria-pressed="${j.date === state.date}" aria-label="${cap(longDate(j.date))} : ${label}">
+          <span class="dn">${JC[x.getDay()]}</span><span class="dd">${x.getDate()}</span><span class="dot"></span></button>`;
+      }).join('');
+      const jour = wk.jours.find(j => j.date === state.date);
+      let slots = '';
+      if (jour && slotsOf(jour).length) {
+        const groups = [['Matin', h => h < '12:00'], ['Après-midi', h => h >= '12:00' && h < '17:00'], ['Soir', h => h >= '17:00']];
+        slots = groups.map(([name, f]) => {
+          const list = slotsOf(jour).filter(f);
+          return list.length ? `<div class="slots-title">${name}</div><div class="slots">${list.map(h =>
+            `<button class="slot" data-heure="${h}" aria-pressed="${h === state.heure}">${hm(h)}</button>`).join('')}</div>` : '';
+        }).join('');
+      } else if (!wk.jours.some(j => slotsOf(j).length)) {
+        slots = `<div class="notice"><div class="big">🗓</div><h3>Semaine complète</h3><p>Plus de créneau de ${duree(p.duree)} cette semaine.</p>
+          ${nextOpenWeek(state.week + 1) != null ? '<div class="link"><button class="btn soft" data-week="' + nextOpenWeek(state.week + 1) + '">Semaine suivante disponible →</button></div>' : ''}</div>`;
+      } else {
+        slots = '<p class="sub" style="text-align:center;margin-top:8px">Choisis un jour pour voir les heures libres.</p>';
+      }
+      body = `<div class="days">${dayBtns}</div>${slots}`;
+    }
+    return stepsBar() + `<h2>Choisis ton créneau</h2><p class="sub">${esc(p.nom)} · ${duree(p.duree)}</p>
+      <div class="weekbar"><button class="round" data-week="${state.week - 1}" ${state.week === 0 ? 'disabled' : ''} aria-label="Semaine précédente">‹</button>
+        <strong>${range}</strong>
+        <button class="round" data-week="${state.week + 1}" ${state.week >= weeks.length - 1 ? 'disabled' : ''} aria-label="Semaine suivante">›</button></div>
+      ${body}
+      ${state.error ? `<div class="error">${esc(state.error)}</div>` : ''}
+      <div class="actions"><button class="btn ghost" data-go="service">← Retour</button>
+        <button class="btn primary" data-next="slot" ${state.date && state.heure ? '' : 'disabled'}>Continuer</button></div>`;
+  }
+
+  function nextOpenWeek(from = 0) {
+    for (let w = from; w < state.semaines.length; w++) if (state.semaines[w].jours.some(j => slotsOf(j).length)) return w;
+    return null;
+  }
+
+  // ── 3. Infos / confirmation d'une modification ──
+  function recap() {
+    const p = presta();
+    return `<div class="recap"><div><span>Prestation</span><b>${esc(p.nom)}</b></div>
+      <div><span>Date</span><b>${cap(longDate(state.date))}</b></div>
+      <div><span>Heure</span><b>${hm(state.heure)} · ${duree(p.duree)}</b></div>${p.prix != null ? `<div><span>Prix</span><b>${prix(p)}</b></div>` : ''}</div>`;
+  }
+
+  function viewForm() {
+    const f = state.form;
+    if (state.rdv) {
+      return stepsBar() + `<h2>Confirmer le changement</h2><p class="sub">Ton nouveau rendez-vous :</p>${recap()}
+        ${state.error ? `<div class="error">${esc(state.error)}</div>` : ''}
+        <div class="actions"><button class="btn ghost" data-go="slot">← Retour</button>
+          <button class="btn primary" id="submit">${state.busy ? '<span class="spin"></span>Un instant…' : 'Confirmer'}</button></div>`;
+    }
+    return stepsBar() + `<h2>Tes infos</h2><p class="sub">Pour confirmer ton rendez-vous et te l'envoyer par e-mail.</p>${recap()}
+      <form id="form" novalidate>
+        <div class="field"><label for="nom">Prénom et nom</label><input id="nom" name="nom" autocomplete="name" required value="${esc(f.nom)}" placeholder="Julie Dupont"></div>
+        <div class="field"><label for="tel">Téléphone</label><input id="tel" name="tel" type="tel" autocomplete="tel" required value="${esc(f.tel)}" placeholder="0470 12 34 56"></div>
+        <div class="field"><label for="email">E-mail <span class="hint">· pour ta confirmation</span></label><input id="email" name="email" type="email" autocomplete="email" required value="${esc(f.email)}" placeholder="julie@exemple.be"></div>
+        <div class="field"><label for="note">Un petit mot <span class="hint">· facultatif</span></label><textarea id="note" name="note" placeholder="Couleur, inspiration, allergie…">${esc(f.note)}</textarea></div>
+        <label class="check-row"><input type="checkbox" name="rappels" ${f.rappels ? 'checked' : ''}>
+          <span>Je veux recevoir un rappel par e-mail <b>la veille</b> et <b>1 h avant</b> mon rendez-vous</span></label>
+        <p class="privacy">Tes coordonnées servent uniquement à gérer ton rendez-vous (confirmation, rappels, changement). Elles ne sont jamais partagées.</p>
+        <div class="hp" aria-hidden="true"><label for="site">Ne pas remplir</label><input id="site" name="site" tabindex="-1" autocomplete="off"></div>
+        ${state.error ? `<div class="error">${esc(state.error)}</div>` : ''}
+        <div class="actions"><button type="button" class="btn ghost" data-go="slot">← Retour</button>
+          <button type="submit" class="btn primary" id="submit">${state.busy ? '<span class="spin"></span>Un instant…' : 'Confirmer'}</button></div>
+      </form>`;
+  }
+
+  // ── 4. C'est réservé ──
+  function viewDone() {
+    const r = state.done, s = state.salon;
+    const modif = state.rdv ? 'C\'est noté, ton rendez-vous est modifié.' : 'Ton rendez-vous est confirmé.';
+    return `<div class="done"><div class="check">✓</div><h2>${state.rdv ? 'C\'est modifié' : 'C\'est réservé'}, ${esc(r.prenom)} !</h2>
+      <p class="sub" style="margin:6px 0 0">${modif} À très vite 💕</p>
+      <div class="recap"><div><span>Prestation</span><b>${esc(r.prestation)}</b></div>
+        <div><span>Date</span><b>${cap(longDate(r.date))}</b></div><div><span>Heure</span><b>${hm(r.heure)} · ${duree(r.duree)}</b></div>
+        ${r.adresse ? `<div><span>Adresse</span><b>${esc(r.adresse)}</b></div>` : ''}</div>
+      <p class="small">Tu reçois un e-mail de confirmation avec un lien pour modifier ou annuler ton rendez-vous
+        (jusqu'à ${s.delai_modif_heures} h avant)${state.form.rappels && !state.rdv ? ', puis un rappel la veille et 1 h avant' : ''}.
+        Pense à regarder tes spams si tu ne le vois pas.</p></div>`;
+  }
+
+  // ── Gérer un rendez-vous (lien du mail) ──
+  function viewManage() {
+    const r = state.rdv, s = state.salon;
+    if (r.statut !== 'confirme') {
+      return `<div class="notice"><div class="big">🌸</div><h3>Rendez-vous annulé</h3>
+        <p>Ton rendez-vous du ${longDate(r.date)} à ${hm(r.heure)} est annulé.</p>
+        <div class="link"><a class="btn soft" style="display:inline-block;text-decoration:none" href="${location.pathname}">Prendre un nouveau rendez-vous</a></div></div>`;
+    }
+    const contact = s.telephone ? ` au <a href="tel:${esc(s.telephone.replace(/\s/g, ''))}">${esc(s.telephone)}</a>` : ' en répondant à ton e-mail de confirmation';
+    return `<h2>Ton rendez-vous</h2><p class="sub">Bonjour ${esc(r.prenom)} 👋</p>
+      <div class="recap"><div><span>Prestation</span><b>${esc(r.prestation)}</b></div>
+        <div><span>Date</span><b>${cap(longDate(r.date))}</b></div><div><span>Heure</span><b>${hm(r.heure)} · ${duree(r.duree)}</b></div>
+        ${r.adresse ? `<div><span>Adresse</span><b>${esc(r.adresse)}</b></div>` : ''}</div>
+      ${r.modifiable ? `
+        ${state.error ? `<div class="error">${esc(state.error)}</div>` : ''}
+        <div class="actions"><button class="btn primary" data-go="service">Changer de créneau</button></div>
+        <div style="text-align:center;margin-top:8px">${state.confirmCancel
+          ? '<p class="small" style="margin:6px 0 10px">Tu es sûre ? Le créneau sera libéré et Anna sera prévenue.</p><div class="actions" style="margin-top:0"><button class="btn ghost" id="keep">Non, garder</button><button class="btn danger" id="cancel">' + (state.busy ? 'Un instant…' : 'Oui, annuler') + '</button></div>'
+          : '<button class="btn ghost" id="cancel" style="font-weight:500;font-size:15px">Annuler mon rendez-vous</button>'}</div>`
+      : `<p class="small">Ton rendez-vous est dans moins de ${s.delai_modif_heures} h : pour le modifier ou l'annuler, contacte Anna${contact}.</p>`}`;
+  }
+
+  // ── Interactions ──
+  function bind() {
+    app.querySelectorAll('[data-presta]').forEach(b => b.onclick = () => {
+      state.presta = b.dataset.presta; state.heure = null; state.error = '';
+      const first = firstAvailable();
+      if (first) { state.week = first.w; state.date = first.date; }
+      else { state.week = Math.max(0, state.semaines.findIndex(w => !w.fixee)); state.date = null; }
+      state.step = 'slot'; render(); scrollTop();
+    });
+    app.querySelectorAll('[data-week]').forEach(b => b.onclick = () => {
+      state.week = Number(b.dataset.week); state.heure = null; state.error = '';
+      const j = state.semaines[state.week].jours.find(x => slotsOf(x).length);
+      state.date = j ? j.date : null; render();
+    });
+    app.querySelectorAll('[data-date]').forEach(b => b.onclick = () => { state.date = b.dataset.date; state.heure = null; render(); });
+    app.querySelectorAll('[data-heure]').forEach(b => b.onclick = () => {
+      state.heure = b.dataset.heure; render();
+      const n = app.querySelector('[data-next]'); if (n) n.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+    app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { state.step = b.dataset.go; state.error = ''; state.confirmCancel = false; render(); scrollTop(); });
+    const next = app.querySelector('[data-next]');
+    if (next) next.onclick = () => { state.step = 'form'; state.error = ''; render(); scrollTop(); };
+    const form = document.getElementById('form');
+    if (form) {
+      form.oninput = e => { if (e.target.name in state.form) state.form[e.target.name] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; };
+      form.onchange = form.oninput;
+      form.onsubmit = e => { e.preventDefault(); submit(form.site.value); };
+    } else {
+      const s = document.getElementById('submit'); if (s) s.onclick = () => submit('');
+    }
+    const c = document.getElementById('cancel');
+    if (c) c.onclick = cancel;
+    const k = document.getElementById('keep');
+    if (k) k.onclick = () => { state.confirmCancel = false; render(); };
+  }
+
+  function scrollTop() { app.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+
+  function validate() {
+    const f = state.form;
+    if (f.nom.trim().length < 2) return 'Indique ton prénom et ton nom.';
+    if (f.tel.replace(/\D/g, '').length < 8) return 'Indique un numéro de téléphone valide.';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim())) return 'Indique une adresse e-mail valide.';
+    return '';
+  }
+
+  async function submit(honeypot) {
+    if (state.busy) return;
+    if (!state.rdv) { state.error = validate(); if (state.error) return render(); }
+    state.busy = true; state.error = ''; render();
+    try {
+      const res = state.rdv
+        ? await call('modifier', { id: manage.id, t: manage.t, date: state.date, heure: state.heure, prestation: state.presta })
+        : await call('reserver', Object.assign({ prestation: state.presta, date: state.date, heure: state.heure, site: honeypot }, state.form));
+      state.busy = false;
+      if (res.ok) { state.done = res.rdv; state.step = 'done'; render(); scrollTop(); return; }
+      state.error = res.erreur || 'Petit souci, réessaie.';
+      if (res.indisponible) { // le créneau vient d'être pris : on recharge les disponibilités
+        const fresh = state.rdv ? await call('rdv', null, { id: manage.id, t: manage.t }) : await call('site');
+        state.semaines = fresh.semaines || state.semaines; state.heure = null; state.step = 'slot';
+      }
+      render();
+    } catch (e) {
+      state.busy = false; state.error = 'Connexion impossible. Vérifie ta connexion et réessaie.'; render();
+    }
+  }
+
+  async function cancel() {
+    if (state.busy) return;
+    if (!state.confirmCancel) { state.confirmCancel = true; return render(); }
+    state.busy = true; render();
+    try {
+      const res = await call('annuler', { id: manage.id, t: manage.t });
+      state.busy = false; state.confirmCancel = false;
+      if (res.ok) { state.rdv = res.rdv; } else { state.error = res.erreur; }
+      render();
+    } catch (e) { state.busy = false; state.error = 'Connexion impossible. Réessaie.'; render(); }
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>
