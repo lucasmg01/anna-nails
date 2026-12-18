@@ -143,7 +143,6 @@
   .check-row input { width: 18px; height: 18px; flex: 0 0 18px; margin: 2px 0 0; accent-color: var(--char); padding: 0; border: 0; }
   .check-row b { font-weight: 500; }
   .privacy { font-size: 12.5px; color: var(--muted); font-weight: 300; line-height: 1.55; margin: 6px 0 0; }
-  .testbar { background: #f2ead0; color: #6a5617; padding: 10px 14px; font-size: 13px; line-height: 1.45; margin-bottom: 24px; }
   .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
   /* Boutons rectangulaires, petites capitales */
@@ -212,7 +211,6 @@
   const app = document.getElementById('app');
   const params = new URLSearchParams(location.search);
   const manage = params.get('rdv') && params.get('t') ? { id: params.get('rdv'), t: params.get('t') } : null;
-  const testKey = params.get('test') || '';
   const stop = params.get('stop');
 
   const state = { salon: null, semaines: [], rdv: null, step: 'service', presta: null, week: 0, date: null, heure: null,
@@ -256,8 +254,7 @@
   async function load() {
     if (stop) return unsubscribe();
     try {
-      const data = manage ? await call('rdv', null, { id: manage.id, t: manage.t }) : await call('site', null, testKey ? { test: testKey } : null);
-      state.test = manage ? !!(data.rdv && data.rdv.test) : !!data.test;
+      const data = manage ? await call('rdv', null, { id: manage.id, t: manage.t }) : await call('site');
       if (data.salon) applySalon(data.salon);
       if (data.erreur) return renderMessage('🌸', 'Oups', data.erreur, true);
       state.semaines = data.semaines || [];
@@ -320,8 +317,7 @@
     const changed = state.step !== lastStep;
     const from = changed && prev >= 0 && i >= 0 ? prev : i;
     const dir = !changed ? '' : prev < 0 || i < 0 ? 'view' : i > prev ? 'view fwd' : 'view back';
-    app.innerHTML = (state.test ? '<div class="testbar">🧪 <b>Mode test :</b> vrais e‑mails, mais rien dans l\'agenda d\'Anna et aucune notification pour elle. Les semaines sans horaires sont ouvertes de 9h à 19h.</div>' : '') +
-      (i >= 0 ? stepsBar(from) : '') + '<div class="' + dir + '">' + v() + '</div>';
+    app.innerHTML = (i >= 0 ? stepsBar(from) : '') + '<div class="' + dir + '">' + v() + '</div>';
     lastStep = state.step;
     bind();
     if (from !== i) {
@@ -530,12 +526,12 @@
     try {
       const res = state.rdv
         ? await call('modifier', { id: manage.id, t: manage.t, date: state.date, heure: state.heure, prestation: state.presta })
-        : await call('reserver', Object.assign({ prestation: state.presta, date: state.date, heure: state.heure, site: honeypot, test: testKey }, state.form));
+        : await call('reserver', Object.assign({ prestation: state.presta, date: state.date, heure: state.heure, site: honeypot }, state.form));
       state.busy = false;
       if (res.ok) { state.done = res.rdv; state.step = 'done'; render(); scrollTop(); return; }
       state.error = res.erreur || 'Petit souci, réessaie.';
       if (res.indisponible) { // le créneau vient d'être pris : on recharge les disponibilités
-        const fresh = state.rdv ? await call('rdv', null, { id: manage.id, t: manage.t }) : await call('site', null, testKey ? { test: testKey } : null);
+        const fresh = state.rdv ? await call('rdv', null, { id: manage.id, t: manage.t }) : await call('site');
         state.semaines = fresh.semaines || state.semaines; state.heure = null; state.step = 'slot';
       }
       render();
