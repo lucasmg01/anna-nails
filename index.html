@@ -172,6 +172,40 @@
   .done .recap { text-align: left; margin-top: 22px; }
   .small { font-size: 14px; color: var(--muted); font-weight: 300; line-height: 1.6; }
 
+  /* Ajouter à mon agenda, itinéraire, « tiens-moi au courant » après coup */
+  .btn.line { display: block; background: transparent; color: var(--ink); border: 1px solid var(--ink); text-decoration: none; text-align: center; padding: 14px 10px; }
+  .btn.line:hover { background: var(--ink); color: var(--nude-soft); }
+  .lbl { font-size: 10.5px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+  .addcal { margin: 26px 0 4px; text-align: left; }
+  .addcal .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .addcal .full { margin-top: 8px; }
+  .optin { background: var(--nude-soft); padding: 22px 20px; margin-top: 22px; text-align: center; }
+  .optin p { margin: 0 0 14px; font-size: 15px; font-weight: 300; line-height: 1.5; }
+  .optin .small { margin: 12px 0 0; font-size: 12.5px; }
+
+  /* Espace d'Anna */
+  .ea-day { font-size: 10.5px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin: 26px 0 8px; }
+  .ea-row { width: 100%; display: grid; grid-template-columns: 58px 1fr 12px; gap: 12px; align-items: center; text-align: left; background: var(--white);
+    border: 1px solid var(--line); border-radius: 0; padding: 14px; margin-bottom: 6px; transition: border-color .2s; }
+  .ea-row:hover { border-color: var(--ink); }
+  .ea-row .t { font-size: 17px; font-weight: 300; letter-spacing: .02em; }
+  .ea-row .who { display: grid; gap: 3px; min-width: 0; }
+  .ea-row .who b { font-family: var(--display); font-weight: 400; font-size: 19px; line-height: 1.15; }
+  .ea-row .who span { color: var(--muted); font-size: 13px; font-weight: 300; }
+  .ea-row .go { color: var(--muted); }
+  .tag { justify-self: start; font-size: 9.5px !important; letter-spacing: .14em; text-transform: uppercase; background: var(--nude-soft); color: var(--ink) !important;
+    padding: 3px 7px; font-weight: 500 !important; }
+  .stack { display: grid; gap: 8px; margin-top: 24px; }
+  .stack .btn { width: 100%; white-space: normal; }
+  .wks { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .wk { border: 1px solid var(--line); padding: 6px 9px; font-size: 12px; color: var(--muted); }
+  .wk.on { border-color: var(--ink); color: var(--ink); }
+  .recap a { color: var(--ink); }
+  select { font-family: var(--sans); width: 100%; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; padding: 10px 0; font-size: 16px;
+    -webkit-appearance: none; appearance: none; color: var(--ink); }
+  .linkbtn { background: none; border: 0; padding: 0; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; font-size: 14px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
   /* Chargement */
   .skel { height: 64px; margin-bottom: 8px; background: linear-gradient(100deg, #ece5e1 30%, #f8f5f3 50%, #ece5e1 70%); background-size: 300% 100%; animation: shimmer 1.4s infinite; }
   @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
@@ -239,17 +273,31 @@
   }
 
   // Accueil ou réservation : l'adresse se termine par #reserver sur l'écran de réservation (le bouton « retour » du téléphone revient à l'accueil).
+  // #anna : l'espace d'Anna (lien privé reçu sur Telegram ; la clé est gardée sur son téléphone puis retirée de l'adresse).
   const direct = !!(manage || stop);
   const home = location.pathname + location.search.replace(/([?&])(rdv|t|stop)=[^&]*/g, '$1').replace(/[?&]+$/, '');
+  const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let annaMem = null, mode = null;
+  function takeAnnaKey() {
+    const m = location.hash.match(/^#anna=([\w-]{20,})/);
+    if (!m) return;
+    annaMem = m[1];
+    try { localStorage.setItem('annaEspace', m[1]); } catch (e) { /* navigation privée : gardée en mémoire */ }
+    history.replaceState(null, '', location.pathname + location.search + '#anna');
+  }
   function route() {
-    const book = direct || location.hash === '#reserver';
+    takeAnnaKey();
+    const anna = !direct && location.hash === '#anna';
+    const book = direct || anna || location.hash === '#reserver';
     document.getElementById('home').hidden = book;
     document.getElementById('booking').hidden = !book;
     window.scrollTo(0, 0);
+    const m = anna ? 'anna' : 'client';
+    if (m !== mode) { mode = m; start(); }
   }
+  function start() { return mode === 'anna' ? loadAnna() : load(); }
   ['back', 'mini'].forEach(id => { document.getElementById(id).href = direct ? home : '#'; });
   window.addEventListener('hashchange', route);
-  route();
 
   async function load() {
     if (stop) return unsubscribe();
@@ -296,7 +344,7 @@
       ${retry ? '<div class="actions"><button class="btn primary" id="retry">Réessayer</button></div>' : ''}
       ${withHome ? '<div class="link"><a href="' + home + '#reserver">Prendre un rendez-vous</a></div>' : ''}</div>`;
     const r = document.getElementById('retry');
-    if (r) r.onclick = () => { app.innerHTML = '<div class="skel"></div><div class="skel"></div>'; load(); };
+    if (r) r.onclick = () => { app.innerHTML = '<div class="skel"></div><div class="skel"></div>'; start(); };
   }
 
   // Barre d'étapes : elle est dessinée dans l'état de l'étape précédente, puis passe à la nouvelle
@@ -446,9 +494,60 @@
       <div class="recap"><div><span>Prestation</span><b>${esc(r.prestation)}</b></div>
         <div><span>Date</span><b>${cap(longDate(r.date))}</b></div><div><span>Heure</span><b>${hm(r.heure)}</b></div><div><span>Durée</span><b>${duree(r.duree)}</b></div>
         ${r.adresse ? `<div><span>Adresse</span><b>${esc(r.adresse)}</b></div>` : ''}</div>
+      ${addCal(r, state.rdv ? manage.t : state.doneT)}
       <p class="small">Tu reçois un e‑mail de confirmation avec un lien pour modifier ou annuler ton rendez-vous
         (jusqu'à ${s.delai_modif_heures} h avant)${state.form.rappels && !state.rdv ? ', puis un rappel la veille et 1 h avant' : ''}.
-        Pense à regarder tes spams si tu ne le vois pas.</p></div>`;
+        Pense à regarder tes spams si tu ne le vois pas.</p>
+      ${!state.rdv && !state.form.nouvelles && state.doneT ? `<div class="optin">${state.optin
+        ? '<p style="margin:0">C\'est noté&nbsp;! Tu recevras un petit mail quand Anna ouvre de nouveaux créneaux.</p>'
+        : `<p>Envie d'être prévenue quand Anna ouvre de nouveaux créneaux&nbsp;?</p>
+          <button class="btn soft" id="optin">${state.busy ? 'Un instant…' : 'Oui, tiens-moi au courant'}</button>
+          <p class="small">Désinscription en un clic dans chaque e‑mail.</p>`}</div>` : ''}</div>`;
+  }
+
+  // Ajouter à mon agenda : Google (lien), Apple / Outlook (fichier .ics du bot), et l'itinéraire si l'adresse est connue.
+  function addCal(r, t) {
+    if (!t) return '';
+    const s = state.salon, enc = encodeURIComponent, p2 = n => String(n).padStart(2, '0');
+    const fin = Math.min(hmMin(r.heure) + r.duree, 23 * 60 + 59);
+    const debut = r.date.replace(/-/g, '') + 'T' + r.heure.replace(':', '') + '00';
+    const finS = r.date.replace(/-/g, '') + 'T' + p2(Math.floor(fin / 60)) + p2(fin % 60) + '00';
+    const lien = location.origin + location.pathname + '?rdv=' + enc(r.id) + '&t=' + enc(t);
+    const google = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + enc(s.nom + ' – ' + r.prestation) +
+      '&dates=' + debut + '/' + finS + '&ctz=Europe/Brussels' + (r.adresse ? '&location=' + enc(r.adresse) : '') +
+      '&details=' + enc('Modifier ou annuler : ' + lien);
+    const ics = API + '?api=ics&id=' + enc(r.id) + '&t=' + enc(t);
+    const maps = r.adresse ? (IOS ? 'https://maps.apple.com/?q=' : 'https://www.google.com/maps/search/?api=1&query=') + enc(r.adresse) : '';
+    return `<div class="addcal"><p class="lbl">Ajouter à mon agenda</p><div class="row2">
+      <a class="btn line" href="${google}" target="_blank" rel="noopener">Google Agenda</a>
+      <a class="btn line" href="${ics}" data-ics>Apple, Outlook</a></div>
+      ${maps ? `<a class="btn line full" href="${maps}" target="_blank" rel="noopener">Itinéraire</a>` : ''}</div>`;
+  }
+  const hmMin = s => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
+
+  // Sur iPhone, le lien ouvre directement « Ajouter au calendrier ». Ailleurs, on télécharge un vrai fichier .ics.
+  async function icsClick(e) {
+    if (IOS) return;
+    e.preventDefault();
+    const href = e.currentTarget.href;
+    try {
+      const txt = await (await fetch(href)).text();
+      if (!txt.startsWith('BEGIN:VCALENDAR')) throw new Error('ics');
+      const url = URL.createObjectURL(new Blob([txt], { type: 'text/calendar' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'rendez-vous-' + state.salon.nom.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.ics';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (err) { location.href = href; }
+  }
+
+  async function optin() {
+    if (state.busy) return;
+    state.busy = true; render();
+    try {
+      const res = await call('nouvelles', { id: state.done.id, t: state.doneT });
+      state.busy = false; if (res.ok) state.optin = true; render();
+    } catch (e) { state.busy = false; render(); }
   }
 
   // ── Gérer un rendez-vous (lien du mail) ──
@@ -461,9 +560,11 @@
     }
     const contact = s.telephone ? ` au <a href="tel:${esc(s.telephone.replace(/\s/g, ''))}">${esc(s.telephone)}</a>` : ' en répondant à ton e‑mail de confirmation';
     return `<h2>Ton rendez-vous</h2><p class="sub">Bonjour ${esc(r.prenom)}</p>
+      ${r.demande ? '<div class="optin" style="margin:0 0 22px;text-align:left"><p style="margin:0">Anna te propose de choisir un autre créneau. Ton rendez-vous actuel reste réservé tant que tu n\'as pas choisi.</p></div>' : ''}
       <div class="recap"><div><span>Prestation</span><b>${esc(r.prestation)}</b></div>
         <div><span>Date</span><b>${cap(longDate(r.date))}</b></div><div><span>Heure</span><b>${hm(r.heure)}</b></div><div><span>Durée</span><b>${duree(r.duree)}</b></div>
         ${r.adresse ? `<div><span>Adresse</span><b>${esc(r.adresse)}</b></div>` : ''}</div>
+      ${r.demande ? '' : addCal(r, manage.t)}
       ${r.modifiable ? `
         ${state.error ? `<div class="error">${esc(state.error)}</div>` : ''}
         <div class="actions"><button class="btn primary" data-go="service">Changer de créneau</button></div>
@@ -503,6 +604,9 @@
     } else {
       const s = document.getElementById('submit'); if (s) s.onclick = () => submit('');
     }
+    app.querySelectorAll('[data-ics]').forEach(a => a.onclick = icsClick);
+    const o = document.getElementById('optin');
+    if (o) o.onclick = optin;
     const c = document.getElementById('cancel');
     if (c) c.onclick = cancel;
     const k = document.getElementById('keep');
@@ -528,7 +632,7 @@
         ? await call('modifier', { id: manage.id, t: manage.t, date: state.date, heure: state.heure, prestation: state.presta })
         : await call('reserver', Object.assign({ prestation: state.presta, date: state.date, heure: state.heure, site: honeypot }, state.form));
       state.busy = false;
-      if (res.ok) { state.done = res.rdv; state.step = 'done'; render(); scrollTop(); return; }
+      if (res.ok) { state.done = res.rdv; state.doneT = res.t || null; state.step = 'done'; render(); scrollTop(); return; }
       state.error = res.erreur || 'Petit souci, réessaie.';
       if (res.indisponible) { // le créneau vient d'être pris : on recharge les disponibilités
         const fresh = state.rdv ? await call('rdv', null, { id: manage.id, t: manage.t }) : await call('site');
@@ -552,7 +656,206 @@
     } catch (e) { state.busy = false; state.error = 'Connexion impossible. Réessaie.'; render(); }
   }
 
-  load();
+  // ═════════ Espace d'Anna : ses rendez-vous ; déplacer, annuler, demander un autre créneau (la cliente est prévenue par e‑mail) ═════════
+  const A = { s: null, data: null, view: 'list', id: null, semaines: null, week: 0, date: null, heure: null, presta: null,
+    libre: false, ldate: '', lheure: '', msg: '', busy: false, error: '', done: '' };
+  const SKEL = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+  const cur = () => A.data.rdvs.find(r => r.id === A.id);
+  const aDuree = () => { const p = state.salon.prestations.find(x => x.id === A.presta); return p ? p.duree : cur().duree; };
+  const aSlots = jour => jour.creneaux[aDuree()] || [];
+
+  async function loadAnna() {
+    try { A.s = annaMem || localStorage.getItem('annaEspace'); } catch (e) { A.s = annaMem; }
+    if (!A.s) return renderMessage('', 'Espace d\'Anna', 'Ouvre le lien reçu sur Telegram : tape /espace au bot.');
+    app.innerHTML = SKEL;
+    try {
+      const data = await call('anna', null, { s: A.s });
+      if (data.salon) applySalon(data.salon);
+      if (data.erreur) return renderMessage('', data.expire ? 'Lien expiré' : 'Oups', data.erreur);
+      A.data = data; A.view = 'list'; A.last = null; A.error = ''; renderA();
+    } catch (e) {
+      renderMessage('', 'Connexion impossible', 'Vérifie ta connexion et réessaie.', false, true);
+    }
+  }
+
+  function renderA() {
+    const v = { list: aList, detail: aDetail, move: aMove, cancel: aCancel, ask: aAsk, ok: aOk }[A.view];
+    app.innerHTML = '<div class="' + (A.view !== A.last ? 'view' : '') + '">' + v() + '</div>'; // fondu seulement en changeant d'écran
+    A.last = A.view;
+    app.querySelectorAll('[data-a]').forEach(b => b.onclick = () => aAction(b.dataset.a, b.dataset.v));
+    app.querySelectorAll('[data-in]').forEach(i => { i.oninput = () => { A[i.dataset.in] = i.value; }; });
+    const sel = app.querySelector('select[data-presta]');
+    if (sel) sel.onchange = () => { A.presta = sel.value; A.heure = null; A.error = ''; aPickDay(); renderA(); };
+  }
+
+  const dayTitle = ymd => {
+    const t = new Date(); t.setHours(0, 0, 0, 0);
+    const n = Math.round((d(ymd) - t) / 864e5);
+    return n === 0 ? 'Aujourd\'hui' : n === 1 ? 'Demain' : cap(longDate(ymd));
+  };
+
+  function aList() {
+    const rd = A.data.rdvs;
+    let jour = '';
+    const rows = rd.map(r => {
+      const head = r.date !== jour ? `<div class="ea-day">${dayTitle(r.date)}</div>` : '';
+      jour = r.date;
+      return head + `<button class="ea-row" data-a="open" data-v="${esc(r.id)}"><span class="t">${hm(r.heure)}</span>
+        <span class="who"><b>${esc(r.nom)}</b><span>${esc(r.prestation)}, ${duree(r.duree)}</span>${r.demande ? '<span class="tag">attend son choix</span>' : ''}</span>
+        <span class="go">›</span></button>`;
+    }).join('');
+    const wks = A.data.semaines.map(w => { const x = d(w.lundi); return `<span class="wk ${w.fixee ? 'on' : ''}">${x.getDate()} ${MC[x.getMonth()]}</span>`; }).join('');
+    return `<h2>Mes rendez-vous</h2><p class="sub">${rd.length ? rd.length + ' à venir' : 'Aucun rendez-vous à venir pour l\'instant.'}</p>
+      ${rows}
+      <div style="margin-top:34px"><p class="lbl">Semaines ouvertes sur le site</p><div class="wks">${wks}</div>
+        <p class="small" style="margin:6px 0 0">En noir : tes horaires sont en ligne. Pour ouvrir une semaine, envoie tes horaires au bot (/horaires).</p></div>`;
+  }
+
+  function aDetail() {
+    const r = cur();
+    return `<h2>${esc(r.nom)}</h2><p class="sub">${cap(longDate(r.date))} à ${hm(r.heure)}</p>
+      ${r.demande ? '<div class="optin" style="margin:0 0 22px;text-align:left"><p style="margin:0">Tu lui as demandé de choisir un autre créneau. Son rendez-vous reste réservé en attendant ; je te préviens sur Telegram dès qu\'elle change.</p></div>' : ''}
+      <div class="recap"><div><span>Prestation</span><b>${esc(r.prestation)}</b></div><div><span>Durée</span><b>${duree(r.duree)}</b></div>
+        <div><span>Téléphone</span><b><a href="tel:${esc(r.tel.replace(/[^\d+]/g, ''))}">${esc(r.tel)}</a></b></div>
+        <div><span>E‑mail</span><b><a href="mailto:${esc(r.email)}">${esc(r.email)}</a></b></div>
+        ${r.note ? `<div><span>Note</span><b>${esc(r.note)}</b></div>` : ''}
+        <div><span>Rappels</span><b>${r.rappels ? 'oui' : 'non'}</b></div></div>
+      <div class="stack"><button class="btn primary" data-a="move">Déplacer</button>
+        <button class="btn soft" data-a="ask">Lui demander de choisir un autre créneau</button>
+        <button class="btn danger" data-a="cancel">Annuler le rendez-vous</button></div>
+      <div class="actions"><button class="btn ghost" data-a="list">Retour</button></div>`;
+  }
+
+  function aMessage(p) {
+    return `<div class="field" style="margin-top:22px"><label for="amsg">Un mot pour ${esc(p)} <span class="hint">facultatif, dans l'e‑mail</span></label>
+      <textarea id="amsg" data-in="msg" placeholder="Désolée pour le changement…">${esc(A.msg)}</textarea></div>`;
+  }
+
+  function aMove() {
+    const r = cur(), presta = state.salon.prestations;
+    const options = presta.map(p => `<option value="${esc(p.id)}" ${p.id === A.presta ? 'selected' : ''}>${esc(p.nom)} (${duree(p.duree)})</option>`).join('') +
+      (A.presta ? '' : `<option value="" selected>${esc(r.prestation)} (${duree(r.duree)})</option>`);
+    let picker = SKEL;
+    if (A.semaines && !A.libre) {
+      const wk = A.semaines[A.week], lundi = d(wk.lundi), dim = d(wk.jours[6].date);
+      const range = lundi.getMonth() === dim.getMonth() ? `${lundi.getDate()} – ${dim.getDate()} ${MC[dim.getMonth()]}`
+        : `${lundi.getDate()} ${MC[lundi.getMonth()]} – ${dim.getDate()} ${MC[dim.getMonth()]}`;
+      const days = wk.jours.map(j => { const x = d(j.date), n = aSlots(j).length;
+        return `<button class="day" data-a="date" data-v="${j.date}" ${n ? '' : 'disabled'} aria-pressed="${j.date === A.date}">
+          <span class="dn">${JC[x.getDay()]}</span><span class="dd">${x.getDate()}</span><span class="dot"></span></button>`; }).join('');
+      const jour = wk.jours.find(j => j.date === A.date);
+      const slots = jour && aSlots(jour).length ? `<div class="slots">${aSlots(jour).map(h =>
+        `<button class="slot" data-a="heure" data-v="${h}" aria-pressed="${h === A.heure}">${hm(h)}</button>`).join('')}</div>`
+        : `<p class="small" style="text-align:center">${wk.fixee ? 'Pas de créneau libre cette semaine pour cette durée.' : 'Tes horaires de cette semaine ne sont pas encore en ligne.'}</p>`;
+      picker = `<div class="weekbar"><button class="round" data-a="week" data-v="${A.week - 1}" ${A.week === 0 ? 'disabled' : ''} aria-label="Semaine précédente">‹</button>
+        <strong>${range}</strong><button class="round" data-a="week" data-v="${A.week + 1}" ${A.week >= A.semaines.length - 1 ? 'disabled' : ''} aria-label="Semaine suivante">›</button></div>
+        <div class="days">${days}</div>${slots}`;
+    }
+    if (A.libre) {
+      picker = `<div class="two"><div class="field"><label for="ld">Jour</label><input id="ld" type="date" data-in="ldate" value="${esc(A.ldate)}"></div>
+        <div class="field"><label for="lh">Heure</label><input id="lh" type="time" step="900" data-in="lheure" value="${esc(A.lheure)}"></div></div>
+        <p class="small" style="margin-top:0">N'importe quelle heure, même en dehors de tes horaires, tant que tu n'as rien d'autre à ce moment-là.</p>`;
+    }
+    return `<h2>Déplacer ${esc(r.prenom)}</h2><p class="sub">Aujourd'hui : ${longDate(r.date)} à ${hm(r.heure)}</p>
+      <div class="field"><label for="ap">Prestation</label><select id="ap" data-presta>${options}</select></div>
+      ${picker}
+      <p style="text-align:center;margin:18px 0 0"><button class="linkbtn" data-a="libre">${A.libre ? 'Choisir parmi mes créneaux libres' : 'Une autre heure (hors de mes horaires)'}</button></p>
+      ${aMessage(r.prenom)}
+      ${A.error ? `<div class="error">${esc(A.error)}</div>` : ''}
+      <div class="actions"><button class="btn ghost" data-a="detail">Retour</button>
+        <button class="btn primary" data-a="domove">${A.busy ? '<span class="spin"></span>Un instant…' : 'Déplacer et prévenir'}</button></div>`;
+  }
+
+  function aCancel() {
+    const r = cur();
+    return `<h2>Annuler ?</h2><p class="sub">${esc(r.nom)}, ${longDate(r.date)} à ${hm(r.heure)}</p>
+      <p class="small">Le rendez-vous est retiré de ton agenda, le créneau redevient libre sur ton site, et ${esc(r.prenom)} reçoit un e‑mail
+        avec un lien pour reprendre un rendez-vous.</p>
+      ${aMessage(r.prenom)}
+      ${A.error ? `<div class="error">${esc(A.error)}</div>` : ''}
+      <div class="actions"><button class="btn ghost" data-a="detail">Retour</button>
+        <button class="btn danger" data-a="docancel">${A.busy ? 'Un instant…' : 'Annuler et prévenir'}</button></div>`;
+  }
+
+  function aAsk() {
+    const r = cur();
+    return `<h2>Autre créneau</h2><p class="sub">${esc(r.nom)}, ${longDate(r.date)} à ${hm(r.heure)}</p>
+      <p class="small">${esc(r.prenom)} reçoit un e‑mail avec un lien pour choisir elle-même un nouveau créneau sur ton site (même à moins de 24 h).
+        Son rendez-vous actuel reste réservé tant qu'elle n'a pas choisi, et tu es prévenue sur Telegram dès qu'elle change.</p>
+      ${aMessage(r.prenom)}
+      ${A.error ? `<div class="error">${esc(A.error)}</div>` : ''}
+      <div class="actions"><button class="btn ghost" data-a="detail">Retour</button>
+        <button class="btn primary" data-a="doask">${A.busy ? '<span class="spin"></span>Un instant…' : 'Envoyer la demande'}</button></div>`;
+  }
+
+  function aOk() {
+    return `<div class="done"><div class="check">${CHECK}</div><h2>C'est fait</h2><p class="sub" style="margin:6px 0 0">${esc(A.done)}</p>
+      <div class="actions"><button class="btn primary" data-a="reload">Retour à mes rendez-vous</button></div></div>`;
+  }
+
+  // Le jour proposé quand on ouvre « Déplacer » : celui du rendez-vous s'il a encore des créneaux, sinon le premier jour libre.
+  function aPickDay() {
+    if (!A.semaines) return;
+    const r = cur();
+    let w = A.semaines.findIndex(x => x.jours.some(j => j.date === r.date && aSlots(j).length));
+    if (w < 0) w = A.semaines.findIndex(x => x.jours.some(j => aSlots(j).length));
+    if (w < 0) { A.date = null; return; }
+    A.week = w;
+    const j = A.semaines[w].jours.find(x => x.date === r.date && aSlots(x).length) || A.semaines[w].jours.find(x => aSlots(x).length);
+    A.date = j.date;
+  }
+
+  async function aPost(action, body, ok) {
+    if (A.busy) return;
+    A.busy = true; A.error = ''; renderA();
+    try {
+      const res = await call(action, Object.assign({ s: A.s, id: A.id, message: A.msg }, body));
+      A.busy = false;
+      if (res.ok) { A.done = ok; A.view = 'ok'; renderA(); scrollTop(); return; }
+      if (res.expire) return renderMessage('', 'Lien expiré', res.erreur);
+      A.error = res.erreur || 'Petit souci, réessaie.';
+      if (res.indisponible && !A.libre) { A.heure = null; await aCreneaux(); }
+      renderA();
+    } catch (e) { A.busy = false; A.error = 'Connexion impossible. Réessaie.'; renderA(); }
+  }
+
+  async function aCreneaux() {
+    try {
+      const res = await call('anna_creneaux', null, { s: A.s, id: A.id });
+      A.semaines = res.semaines || [];
+      if (!A.semaines.length) A.libre = true;
+    } catch (e) { A.semaines = null; A.libre = true; }
+    aPickDay();
+  }
+
+  async function aAction(a, v) {
+    const r = A.id && A.data ? cur() : null;
+    if (a === 'open') { A.id = v; A.view = 'detail'; A.error = ''; renderA(); return scrollTop(); }
+    if (a === 'list' || a === 'detail') { A.view = a; A.error = ''; A.busy = false; renderA(); return scrollTop(); }
+    if (a === 'reload') return loadAnna().then(scrollTop);
+    if (a === 'cancel' || a === 'ask') { A.view = a; A.msg = ''; A.error = ''; renderA(); return scrollTop(); }
+    if (a === 'move') {
+      Object.assign(A, { view: 'move', presta: r.prestation_id, semaines: null, date: null, heure: null, libre: false, ldate: r.date, lheure: r.heure, msg: '', error: '' });
+      renderA(); scrollTop();
+      await aCreneaux();
+      if (A.view === 'move') renderA();
+      return;
+    }
+    if (a === 'week') { A.week = Number(v); A.heure = null; const j = A.semaines[A.week].jours.find(x => aSlots(x).length); A.date = j ? j.date : null; return renderA(); }
+    if (a === 'date') { A.date = v; A.heure = null; return renderA(); }
+    if (a === 'heure') { A.heure = v; A.error = ''; return renderA(); }
+    if (a === 'libre') { A.libre = !A.libre; A.error = ''; return renderA(); }
+    if (a === 'domove') {
+      const date = A.libre ? A.ldate : A.date, heure = A.libre ? A.lheure : A.heure;
+      if (!date || !heure) { A.error = 'Choisis un jour et une heure.'; return renderA(); }
+      return aPost('anna_deplacer', { date, heure, prestation: A.presta || '' },
+        r.prenom + ' est prévenue par e‑mail : nouveau rendez-vous ' + longDate(date) + ' à ' + hm(heure) + '.');
+    }
+    if (a === 'docancel') return aPost('anna_annuler', {}, r.prenom + ' est prévenue par e‑mail. Le créneau est de nouveau libre sur ton site.');
+    if (a === 'doask') return aPost('anna_demander', {}, r.prenom + ' a reçu un e‑mail pour choisir un autre créneau. Tu seras prévenue sur Telegram dès qu\'elle change.');
+  }
+
+  route();
 })();
 </script>
 </body>
