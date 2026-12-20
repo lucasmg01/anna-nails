@@ -94,6 +94,13 @@
   .sub .chip { border: 1px solid var(--line); padding: 4px 8px; }
   .price { font-size: 16px; font-weight: 300; white-space: nowrap; }
 
+  /* Catégories de prestations, dépose, note sur les tarifs */
+  .cat-h { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 24px; letter-spacing: .03em; margin: 34px 0 4px; }
+  .cat-d { color: var(--muted); font-size: 14px; font-weight: 300; line-height: 1.5; margin: 0 0 12px; }
+  .cat .service .name { font-size: 20px; }
+  .depose { background: var(--nude-soft); padding: 14px 16px; margin: 0 0 4px; }
+  .tarifs { margin-top: 26px; }
+
   /* Semaine, jours, heures */
   .weekbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
   .weekbar strong { font-weight: 300; font-size: 17px; letter-spacing: .06em; }
@@ -193,6 +200,9 @@
   .ea-row .who b { font-family: var(--display); font-weight: 400; font-size: 19px; line-height: 1.15; }
   .ea-row .who span { color: var(--muted); font-size: 13px; font-weight: 300; }
   .ea-row .go { color: var(--muted); }
+  .ea-row.ag { background: transparent; cursor: default; }
+  .ea-row.ag:hover { border-color: var(--line); }
+  a.btn { display: block; text-align: center; text-decoration: none; }
   .tag { justify-self: start; font-size: 9.5px !important; letter-spacing: .14em; text-transform: uppercase; background: var(--nude-soft); color: var(--ink) !important;
     padding: 3px 7px; font-weight: 500 !important; }
   .stack { display: grid; gap: 8px; margin-top: 24px; }
@@ -218,7 +228,7 @@
 </head>
 <body>
 <section class="hero" id="home">
-  <div class="top caps"><span id="tagline">Prothésiste ongulaire</span></div>
+  <div class="top caps"><span id="tagline">Prothésiste ongulaire</span><a href="#contact">Contact</a></div>
   <div class="hero-mid">
     <h1 class="brand" id="brand">Anna<br>Nails</h1>
     <a class="cta caps" href="#reserver">Prendre rendez-vous</a>
@@ -257,7 +267,19 @@
   const duree = min => { const h = Math.floor(min / 60), m = min % 60; return h ? h + ' h' + (m ? ' ' + String(m).padStart(2, '0') : '') : m + ' min'; };
   const longDate = ymd => { const x = d(ymd); return JOURS[x.getDay()] + ' ' + x.getDate() + ' ' + MOIS[x.getMonth()]; };
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-  const presta = () => state.salon.prestations.find(p => p.id === state.presta);
+  // Ses tarifs, et pour les poses et gainages la même prestation avec la dépose (id « …+depose »), comme le bot.
+  const allPresta = () => {
+    const s = state.salon, D = s.depose, out = [];
+    s.prestations.forEach(p => {
+      out.push(p);
+      if (p.depose && D) out.push(Object.assign({}, p, { id: p.id + '+depose', nom: p.nom + ' + dépose', court: p.court + ' + dépose',
+        duree: p.duree + D.duree, prix: p.prix == null || D.prix == null ? null : p.prix + D.prix, depose: false }));
+    });
+    return out;
+  };
+  const presta = () => allPresta().find(p => p.id === state.presta);
+  // Numéro belge pour les liens « appeler » : 0474… → +32474…
+  const telHref = s => { const x = String(s).replace(/[^\d+]/g, ''); return x.startsWith('00') ? '+' + x.slice(2) : x.startsWith('0') ? '+32' + x.slice(1) : x; };
   const slotsOf = (jour) => (jour.creneaux[presta().duree] || []);
   const prix = p => p.prix != null ? new Intl.NumberFormat('fr-BE', { style: 'currency', currency: 'EUR', maximumFractionDigits: p.prix % 1 ? 2 : 0 }).format(p.prix) : '';
 
@@ -287,15 +309,15 @@
   }
   function route() {
     takeAnnaKey();
-    const anna = !direct && location.hash === '#anna';
-    const book = direct || anna || location.hash === '#reserver';
+    const anna = !direct && location.hash === '#anna', contact = !direct && location.hash === '#contact';
+    const book = direct || anna || contact || location.hash === '#reserver';
     document.getElementById('home').hidden = book;
     document.getElementById('booking').hidden = !book;
     window.scrollTo(0, 0);
-    const m = anna ? 'anna' : 'client';
+    const m = anna ? 'anna' : contact ? 'contact' : 'client';
     if (m !== mode) { mode = m; start(); }
   }
-  function start() { return mode === 'anna' ? loadAnna() : load(); }
+  function start() { return mode === 'anna' ? loadAnna() : mode === 'contact' ? loadContact() : load(); }
   ['back', 'mini'].forEach(id => { document.getElementById(id).href = direct ? home : '#'; });
   window.addEventListener('hashchange', route);
 
@@ -306,7 +328,7 @@
       if (data.salon) applySalon(data.salon);
       if (data.erreur) return renderMessage('🌸', 'Oups', data.erreur, true);
       state.semaines = data.semaines || [];
-      if (manage) { state.rdv = data.rdv; state.presta = data.rdv.prestation_id; state.step = 'manage'; }
+      if (manage) { state.rdv = data.rdv; state.presta = data.rdv.prestation_id; state.depose = /\+depose$/.test(state.presta || ''); state.step = 'manage'; }
       render();
     } catch (e) {
       if (e.pasActive) return renderMessage('🌸', 'Bientôt disponible', 'La réservation en ligne n\'est pas encore activée. En attendant, contacte Anna directement.');
@@ -334,7 +356,7 @@
     document.title = s.nom + ' – Prendre rendez-vous';
     const f = [];
     if (s.instagram) f.push('<a href="https://instagram.com/' + encodeURIComponent(s.instagram) + '" target="_blank" rel="noopener">@' + esc(s.instagram) + '</a>');
-    if (s.telephone) f.push('<a href="tel:' + esc(s.telephone.replace(/\s/g, '')) + '">' + esc(s.telephone) + '</a>');
+    if (s.telephone) f.push('<a href="tel:' + esc(telHref(s.telephone)) + '">' + esc(s.telephone) + '</a>');
     document.getElementById('contact').innerHTML = f.join('');
     document.getElementById('mini').textContent = s.nom;
   }
@@ -379,16 +401,26 @@
 
   // ── 1. Prestation ──
   function viewService() {
-    const s = state.salon;
+    const s = state.salon, D = s.depose, all = allPresta(), avec = !!state.depose;
+    const cats = [];
+    s.prestations.forEach(p => { let c = cats.find(x => x.nom === p.categorie); if (!c) cats.push(c = { nom: p.categorie, items: [] }); c.items.push(p); });
+    const row = base => {
+      const p = avec && base.depose ? all.find(x => x.id === base.id + '+depose') : base;
+      return `<button class="service" data-presta="${esc(p.id)}" aria-pressed="${p.id === state.presta}">
+          <span class="name">${esc(base.court || base.nom)}</span>
+          <span class="meta"><span class="chip">${duree(p.duree)}</span>${p.prix != null ? `<span class="price">${prix(p)}</span>` : ''}</span>
+          ${base.description || (avec && base.depose) ? `<span class="desc">${esc(base.description || '')}${avec && base.depose ? (base.description ? ' ' : '') + 'Dépose comprise.' : ''}</span>` : ''}
+        </button>`;
+    };
+    const depose = D && s.prestations.some(p => p.depose) ? `<label class="check-row depose"><input type="checkbox" id="depose" ${avec ? 'checked' : ''}>
+        <span><b>Avec dépose</b> : tu as déjà du gel ou une pose à retirer (+${prix(D)}, ${duree(D.duree)} de plus). Pour les poses et les gainages.</span></label>` : '';
     return `<h2>${state.rdv ? 'Ta prestation' : 'Choisis ta prestation'}</h2>
       <p class="sub">${state.rdv ? 'Garde la même ou choisis-en une autre.' : 'Tu pourras choisir ton créneau juste après.'}</p>
-      <div class="services">${s.prestations.map(p => `
-        <button class="service" data-presta="${esc(p.id)}" aria-pressed="${p.id === state.presta}">
-          <span class="name">${esc(p.nom)}</span>
-          <span class="meta"><span class="chip">${duree(p.duree)}</span>${p.prix != null ? `<span class="price">${prix(p)}</span>` : ''}</span>
-          ${p.description ? `<span class="desc">${esc(p.description)}</span>` : ''}
-        </button>`).join('')}
-      </div>
+      ${depose}
+      ${cats.map(c => `<div class="cat">${c.nom ? `<h3 class="cat-h">${esc(c.nom)}</h3>` : ''}
+        ${(s.categories || {})[c.nom] ? `<p class="cat-d">${esc(s.categories[c.nom])}</p>` : ''}
+        <div class="services">${c.items.map(row).join('')}</div></div>`).join('')}
+      ${s.note_tarifs ? `<p class="small tarifs">${esc(s.note_tarifs)}</p>` : ''}
       ${state.rdv ? '<div class="actions"><button class="btn ghost" data-go="manage">Retour</button></div>' : ''}`;
   }
 
@@ -493,6 +525,7 @@
       <p class="sub" style="margin:6px 0 0">${modif} À très vite.</p>
       <div class="recap"><div><span>Prestation</span><b>${esc(r.prestation)}</b></div>
         <div><span>Date</span><b>${cap(longDate(r.date))}</b></div><div><span>Heure</span><b>${hm(r.heure)}</b></div><div><span>Durée</span><b>${duree(r.duree)}</b></div>
+        ${r.prix != null ? `<div><span>Prix</span><b>${prix(r)}</b></div>` : ''}
         ${r.adresse ? `<div><span>Adresse</span><b>${esc(r.adresse)}</b></div>` : ''}</div>
       ${addCal(r, state.rdv ? manage.t : state.doneT)}
       <p class="small">Tu reçois un e‑mail de confirmation avec un lien pour modifier ou annuler ton rendez-vous
@@ -558,11 +591,12 @@
         <p>Ton rendez-vous du ${longDate(r.date)} à ${hm(r.heure)} est annulé.</p>
         <div class="link"><a class="btn soft" style="display:inline-block;text-decoration:none" href="${home}#reserver">Prendre un nouveau rendez-vous</a></div></div>`;
     }
-    const contact = s.telephone ? ` au <a href="tel:${esc(s.telephone.replace(/\s/g, ''))}">${esc(s.telephone)}</a>` : ' en répondant à ton e‑mail de confirmation';
+    const contact = s.telephone ? ` au <a href="tel:${esc(telHref(s.telephone))}">${esc(s.telephone)}</a>` : ' en répondant à ton e‑mail de confirmation';
     return `<h2>Ton rendez-vous</h2><p class="sub">Bonjour ${esc(r.prenom)}</p>
       ${r.demande ? '<div class="optin" style="margin:0 0 22px;text-align:left"><p style="margin:0">Anna te propose de choisir un autre créneau. Ton rendez-vous actuel reste réservé tant que tu n\'as pas choisi.</p></div>' : ''}
       <div class="recap"><div><span>Prestation</span><b>${esc(r.prestation)}</b></div>
         <div><span>Date</span><b>${cap(longDate(r.date))}</b></div><div><span>Heure</span><b>${hm(r.heure)}</b></div><div><span>Durée</span><b>${duree(r.duree)}</b></div>
+        ${r.prix != null ? `<div><span>Prix</span><b>${prix(r)}</b></div>` : ''}
         ${r.adresse ? `<div><span>Adresse</span><b>${esc(r.adresse)}</b></div>` : ''}</div>
       ${r.demande ? '' : addCal(r, manage.t)}
       ${r.modifiable ? `
@@ -583,6 +617,8 @@
       else { state.week = Math.max(0, state.semaines.findIndex(w => !w.fixee)); state.date = null; }
       state.step = 'slot'; render(); scrollTop();
     });
+    const dep = document.getElementById('depose');
+    if (dep) dep.onchange = () => { state.depose = dep.checked; render(); };
     app.querySelectorAll('[data-week]').forEach(b => b.onclick = () => {
       state.week = Number(b.dataset.week); state.heure = null; state.error = '';
       const j = state.semaines[state.week].jours.find(x => slotsOf(x).length);
@@ -656,12 +692,36 @@
     } catch (e) { state.busy = false; state.error = 'Connexion impossible. Réessaie.'; render(); }
   }
 
+  // ═════════ Contact : téléphone, adresse (quand elle est connue), Instagram ═════════
+  async function loadContact() {
+    if (!state.salon) {
+      app.innerHTML = '<div class="skel"></div><div class="skel"></div>';
+      try { const data = await call('site'); if (data.salon) applySalon(data.salon); }
+      catch (e) { return renderMessage('', 'Connexion impossible', 'Vérifie ta connexion et réessaie.', false, true); }
+      if (!state.salon) return renderMessage('', 'Oups', 'Réessaie dans un instant.', false, true);
+    }
+    const s = state.salon, tel = s.telephone, enc = encodeURIComponent;
+    const maps = s.adresse ? (IOS ? 'https://maps.apple.com/?q=' : 'https://www.google.com/maps/search/?api=1&query=') + enc(s.adresse) : '';
+    app.innerHTML = `<div class="view"><h2>Contact</h2><p class="sub">Une question, un changement de dernière minute ? Écris ou appelle Anna.</p>
+      <div class="recap">
+        ${tel ? `<div><span>Téléphone</span><b><a href="tel:${esc(telHref(tel))}">${esc(tel)}</a></b></div>` : ''}
+        ${s.adresse ? `<div><span>Adresse</span><b>${esc(s.adresse)}</b></div>` : ''}
+        ${s.instagram ? `<div><span>Instagram</span><b><a href="https://instagram.com/${enc(s.instagram)}" target="_blank" rel="noopener">@${esc(s.instagram)}</a></b></div>` : ''}
+      </div>
+      <div class="stack">
+        ${tel ? `<a class="btn primary" href="tel:${esc(telHref(tel))}">Appeler Anna</a><a class="btn line" href="sms:${esc(telHref(tel))}">Envoyer un SMS</a>` : ''}
+        ${maps ? `<a class="btn line" href="${maps}" target="_blank" rel="noopener">Itinéraire</a>` : ''}
+        <a class="btn soft" href="#reserver">Prendre rendez-vous</a>
+      </div>
+      <p class="small" style="margin-top:22px">Pour changer un rendez-vous pris sur le site, le plus simple est le lien de ton e‑mail de confirmation.</p></div>`;
+  }
+
   // ═════════ Espace d'Anna : ses rendez-vous ; déplacer, annuler, demander un autre créneau (la cliente est prévenue par e‑mail) ═════════
   const A = { s: null, data: null, view: 'list', id: null, semaines: null, week: 0, date: null, heure: null, presta: null,
     libre: false, ldate: '', lheure: '', msg: '', busy: false, error: '', done: '' };
   const SKEL = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
   const cur = () => A.data.rdvs.find(r => r.id === A.id);
-  const aDuree = () => { const p = state.salon.prestations.find(x => x.id === A.presta); return p ? p.duree : cur().duree; };
+  const aDuree = () => { const p = allPresta().find(x => x.id === A.presta); return p ? p.duree : cur().duree; };
   const aSlots = jour => jour.creneaux[aDuree()] || [];
 
   async function loadAnna() {
@@ -694,19 +754,26 @@
     return n === 0 ? 'Aujourd\'hui' : n === 1 ? 'Demain' : cap(longDate(ymd));
   };
 
+  // Ses rendez-vous : ceux du site (on peut les gérer) et, pour info, les clientes notées à la main dans son agenda Google.
   function aList() {
-    const rd = A.data.rdvs;
+    const ag = A.data.agenda || [];
+    const items = A.data.rdvs.map(r => ({ k: r.date + r.heure, r })).concat(ag.map(a => ({ k: a.date + a.heure, a })))
+      .sort((x, y) => x.k < y.k ? -1 : x.k > y.k ? 1 : 0);
     let jour = '';
-    const rows = rd.map(r => {
-      const head = r.date !== jour ? `<div class="ea-day">${dayTitle(r.date)}</div>` : '';
-      jour = r.date;
+    const rows = items.map(({ r, a }) => {
+      const x = r || a;
+      const head = x.date !== jour ? `<div class="ea-day">${dayTitle(x.date)}</div>` : '';
+      jour = x.date;
+      if (a) return head + `<div class="ea-row ag"><span class="t">${hm(a.heure)}</span>
+        <span class="who"><b>${esc(a.titre)}</b><span>Dans ton agenda, ${duree(a.duree)}</span></span><span class="go">—</span></div>`;
       return head + `<button class="ea-row" data-a="open" data-v="${esc(r.id)}"><span class="t">${hm(r.heure)}</span>
         <span class="who"><b>${esc(r.nom)}</b><span>${esc(r.prestation)}, ${duree(r.duree)}</span>${r.demande ? '<span class="tag">attend son choix</span>' : ''}</span>
         <span class="go">›</span></button>`;
     }).join('');
     const wks = A.data.semaines.map(w => { const x = d(w.lundi); return `<span class="wk ${w.fixee ? 'on' : ''}">${x.getDate()} ${MC[x.getMonth()]}</span>`; }).join('');
-    return `<h2>Mes rendez-vous</h2><p class="sub">${rd.length ? rd.length + ' à venir' : 'Aucun rendez-vous à venir pour l\'instant.'}</p>
+    return `<h2>Mes rendez-vous</h2><p class="sub">${items.length ? items.length + ' à venir' : 'Aucun rendez-vous à venir pour l\'instant.'}</p>
       ${rows}
+      ${ag.length ? '<p class="small" style="margin:14px 0 0">Les clientes notées à la main dans ton agenda Google s\'affichent ici pour info : elles n\'ont pas réservé sur le site, donc je n\'ai pas leurs coordonnées. Pour les déplacer, change-les dans ton agenda.</p>' : ''}
       <div style="margin-top:34px"><p class="lbl">Semaines ouvertes sur le site</p><div class="wks">${wks}</div>
         <p class="small" style="margin:6px 0 0">En noir : tes horaires sont en ligne. Pour ouvrir une semaine, envoie tes horaires au bot (/horaires).</p></div>`;
   }
@@ -716,7 +783,8 @@
     return `<h2>${esc(r.nom)}</h2><p class="sub">${cap(longDate(r.date))} à ${hm(r.heure)}</p>
       ${r.demande ? '<div class="optin" style="margin:0 0 22px;text-align:left"><p style="margin:0">Tu lui as demandé de choisir un autre créneau. Son rendez-vous reste réservé en attendant ; je te préviens sur Telegram dès qu\'elle change.</p></div>' : ''}
       <div class="recap"><div><span>Prestation</span><b>${esc(r.prestation)}</b></div><div><span>Durée</span><b>${duree(r.duree)}</b></div>
-        <div><span>Téléphone</span><b><a href="tel:${esc(r.tel.replace(/[^\d+]/g, ''))}">${esc(r.tel)}</a></b></div>
+        ${r.prix != null ? `<div><span>Prix</span><b>${prix(r)}</b></div>` : ''}
+        <div><span>Téléphone</span><b><a href="tel:${esc(telHref(r.tel))}">${esc(r.tel)}</a></b></div>
         <div><span>E‑mail</span><b><a href="mailto:${esc(r.email)}">${esc(r.email)}</a></b></div>
         ${r.note ? `<div><span>Note</span><b>${esc(r.note)}</b></div>` : ''}
         <div><span>Rappels</span><b>${r.rappels ? 'oui' : 'non'}</b></div></div>
@@ -732,7 +800,7 @@
   }
 
   function aMove() {
-    const r = cur(), presta = state.salon.prestations;
+    const r = cur(), presta = allPresta();
     const options = presta.map(p => `<option value="${esc(p.id)}" ${p.id === A.presta ? 'selected' : ''}>${esc(p.nom)} (${duree(p.duree)})</option>`).join('') +
       (A.presta ? '' : `<option value="" selected>${esc(r.prestation)} (${duree(r.duree)})</option>`);
     let picker = SKEL;
