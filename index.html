@@ -255,6 +255,14 @@
       <a class="btn line" id="maps" href="https://www.google.com/maps/search/?api=1&amp;query=Clos%20Marie-Th%C3%A9r%C3%A8se%20d'Autriche%2C%207011%20Ghlin" target="_blank" rel="noopener">Itinéraire</a>
       <a class="btn soft" href="#reserver">Prendre rendez-vous</a>
     </div>
+    <h2 class="cat-h" style="margin-top:44px">Retrouver mon rendez-vous</h2>
+    <p class="cat-d" style="margin-bottom:22px">Tu ne trouves plus ton e‑mail de confirmation ? Indique ton adresse : tu reçois à nouveau le lien pour modifier ou annuler.</p>
+    <form id="retrouver" novalidate>
+      <div class="field"><label for="remail">E‑mail utilisé pour réserver</label>
+        <input id="remail" name="email" type="email" autocomplete="email" required placeholder="Ex. : julie@exemple.be"></div>
+      <button type="submit" class="btn primary" style="width:100%">Recevoir mon lien</button>
+      <div id="retrouverMsg" aria-live="polite"></div>
+    </form>
   </main>
 </div>
 
@@ -344,6 +352,20 @@
   // Chaque chargement a son numéro : une réponse lente du bot n'écrase jamais l'écran ouvert depuis.
   let gen = 0;
   function start() { gen++; return mode === 'anna' ? loadAnna() : load(); }
+  const rf = document.getElementById('retrouver');
+  rf.onsubmit = async e => {
+    e.preventDefault();
+    const out = document.getElementById('retrouverMsg'), btn = rf.querySelector('button'), email = rf.email.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { out.innerHTML = '<div class="error" role="alert">Indique une adresse e‑mail valide.</div>'; return; }
+    btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Un instant…'; out.innerHTML = '';
+    try {
+      const res = await call('retrouver', { email });
+      out.innerHTML = res.ok
+        ? '<p class="small" style="margin-top:16px">C\'est envoyé. Si un rendez-vous à venir est lié à cette adresse, tu reçois ton lien dans quelques minutes (pense à regarder tes spams). Rien reçu ? L\'adresse était peut-être mal tapée au moment de réserver : appelle Anna, elle peut la corriger.</p>'
+        : '<div class="error" role="alert">' + esc(res.erreur || 'Petit souci, réessaie.') + '</div>';
+    } catch (err) { out.innerHTML = '<div class="error" role="alert">Connexion impossible. Réessaie.</div>'; }
+    btn.disabled = false; btn.textContent = 'Recevoir mon lien';
+  };
   if (IOS) document.getElementById('maps').href = 'https://maps.apple.com/?q=' + encodeURIComponent('Clos Marie-Thérèse d\'Autriche, 7011 Ghlin');
   ['back', 'mini'].forEach(id => { document.getElementById(id).href = direct ? home : '#'; });
   window.addEventListener('hashchange', route);
@@ -532,6 +554,31 @@
       <div><span>Heure</span><b>${hm(state.heure)}</b></div><div><span>Durée</span><b>${duree(p.duree)}</b></div>${p.prix != null ? `<div><span>Prix</span><b>${prix(p)}</b></div>` : ''}</div>`;
   }
 
+  // « julie@gmial.com » → « Tu voulais dire julie@gmail.com ? » (une faute de frappe empêche de recevoir la confirmation)
+  const DOMAINES = ['gmail.com', 'hotmail.com', 'hotmail.be', 'hotmail.fr', 'outlook.com', 'outlook.be', 'outlook.fr', 'live.be', 'live.fr', 'live.com',
+    'yahoo.com', 'yahoo.fr', 'icloud.com', 'me.com', 'msn.com', 'skynet.be', 'telenet.be', 'proximus.be', 'voo.be', 'scarlet.be', 'gmx.com', 'orange.fr'];
+  function ecart(a, b) {
+    const m = a.length, n = b.length, d = Array.from({ length: m + 1 }, (_, i) => [i].concat(Array(n).fill(0)));
+    for (let j = 1; j <= n; j++) d[0][j] = j;
+    for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+    return d[m][n];
+  }
+  function emailSuggestion(v) {
+    const m = String(v || '').trim().toLowerCase().match(/^([^\s@]+)@([^\s@]+)$/);
+    if (!m || DOMAINES.includes(m[2])) return '';
+    let best = '', score = 3;
+    DOMAINES.forEach(dm => { const e = ecart(m[2], dm); if (e < score) { score = e; best = dm; } });
+    if (!best && /^(gmail|hotmail|outlook|yahoo|icloud)$/.test(m[2])) best = m[2] === 'gmail' || m[2] === 'icloud' ? m[2] + '.com' : m[2] + '.be';
+    return best ? m[1] + '@' + best : '';
+  }
+  function emailHint(v) {
+    const sug = emailSuggestion(v);
+    return sug ? `<p class="small" style="margin:8px 0 0">Tu voulais dire <button type="button" class="linkbtn" data-sug="${esc(sug)}">${esc(sug)}</button> ?</p>` : '';
+  }
+
   function viewForm() {
     const f = state.form;
     if (state.rdv) {
@@ -544,7 +591,8 @@
       <form id="form" novalidate>
         <div class="field"><label for="nom">Prénom et nom</label><input id="nom" name="nom" autocomplete="name" required value="${esc(f.nom)}" placeholder="Ex. : Julie Dupont"></div>
         <div class="field"><label for="tel">Téléphone</label><input id="tel" name="tel" type="tel" autocomplete="tel" required value="${esc(f.tel)}" placeholder="Ex. : 0470 12 34 56"></div>
-        <div class="field"><label for="email">E‑mail <span class="hint">pour ta confirmation</span></label><input id="email" name="email" type="email" autocomplete="email" required value="${esc(f.email)}" placeholder="Ex. : julie@exemple.be"></div>
+        <div class="field"><label for="email">E‑mail <span class="hint">pour ta confirmation</span></label><input id="email" name="email" type="email" autocomplete="email" required value="${esc(f.email)}" placeholder="Ex. : julie@exemple.be" aria-describedby="emailHint">
+          <div id="emailHint" aria-live="polite">${emailHint(f.email)}</div></div>
         <div class="field"><label for="note">Un petit mot <span class="hint">facultatif</span></label><textarea id="note" name="note" placeholder="Ex. : couleur, inspiration, allergie…">${esc(f.note)}</textarea></div>
         <label class="check-row"><input type="checkbox" name="rappels" ${f.rappels ? 'checked' : ''}>
           <span>Je veux recevoir un rappel par e‑mail <b>la veille</b> et <b>1&nbsp;h avant</b> mon rendez-vous</span></label>
@@ -570,9 +618,9 @@
         ${r.adresse ? `<div><span>Adresse</span><b>${esc(r.adresse)}</b></div>` : ''}
         ${r.acces ? `<div><span>Accès</span><b>${esc(r.acces)}</b></div>` : ''}</div>
       ${addCal(r, state.rdv ? manage.t : state.doneT)}
-      <p class="small">Tu reçois un e‑mail de confirmation avec un lien pour modifier ou annuler ton rendez-vous
+      <p class="small">Tu reçois un e‑mail de confirmation${state.rdv ? '' : ` à <b>${esc(state.form.email.trim().toLowerCase())}</b>`} avec un lien pour modifier ou annuler ton rendez-vous
         (jusqu'à ${s.delai_modif_heures} h avant)${state.form.rappels && !state.rdv ? ', puis un rappel la veille et 1 h avant' : ''}.
-        Pense à regarder tes spams si tu ne le vois pas.</p>
+        Pense à regarder tes spams si tu ne le vois pas.${state.rdv ? '' : ' Une faute dans l\'adresse ? Appelle Anna, elle la corrige et tu reçois ta confirmation.'}</p>
       ${!state.rdv && !state.form.nouvelles && state.doneT ? `<div class="optin">${state.optin
         ? '<p style="margin:0">C\'est noté&nbsp;! Tu recevras un petit mail quand Anna ouvre de nouveaux créneaux.</p>'
         : `<p>Envie d'être prévenue quand Anna ouvre de nouveaux créneaux&nbsp;?</p>
@@ -679,7 +727,13 @@
     const form = document.getElementById('form');
     if (form) {
       form.oninput = e => { if (e.target.name in state.form) state.form[e.target.name] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; };
-      form.onchange = form.oninput;
+      const bindSug = () => { const b = form.querySelector('[data-sug]'); if (b) b.onclick = () => {
+        state.form.email = b.dataset.sug; form.email.value = b.dataset.sug; document.getElementById('emailHint').innerHTML = ''; form.email.focus(); }; };
+      form.onchange = e => {
+        form.oninput(e);
+        if (e.target.name === 'email') { document.getElementById('emailHint').innerHTML = emailHint(e.target.value); bindSug(); }
+      };
+      bindSug();
       form.onsubmit = e => { e.preventDefault(); submit(form.site.value); };
     } else {
       const s = document.getElementById('submit'); if (s) s.onclick = () => submit('');
@@ -762,7 +816,7 @@
   }
 
   function renderA() {
-    const v = { list: aList, detail: aDetail, move: aMove, cancel: aCancel, ask: aAsk, ok: aOk }[A.view];
+    const v = { list: aList, detail: aDetail, move: aMove, cancel: aCancel, ask: aAsk, edit: aEdit, ok: aOk }[A.view];
     app.innerHTML = '<div class="' + (A.view !== A.last ? 'view' : '') + '">' + v() + '</div>'; // fondu seulement en changeant d'écran
     const changed = A.view !== A.last;
     A.last = A.view;
@@ -815,6 +869,7 @@
         <div><span>Rappels</span><b>${r.rappels ? 'oui' : 'non'}</b></div></div>
       <div class="stack"><button class="btn primary" data-a="move">Déplacer</button>
         <button class="btn soft" data-a="ask">Lui demander de choisir un autre créneau</button>
+        <button class="btn line" data-a="edit">Corriger ses coordonnées</button>
         <button class="btn danger" data-a="cancel">Annuler le rendez-vous</button></div>
       <div class="actions"><button class="btn ghost" data-a="list">Retour</button></div>`;
   }
@@ -881,6 +936,18 @@
         <button class="btn primary" data-a="doask">${A.busy ? '<span class="spin"></span>Un instant…' : 'Envoyer la demande'}</button></div>`;
   }
 
+  function aEdit() {
+    const r = cur();
+    return `<h1 class="pt" tabindex="-1">Coordonnées</h1><p class="sub">${esc(r.nom)}, ${longDate(r.date)} à ${hm(r.heure)}</p>
+      <div class="field"><label for="enom">Prénom et nom</label><input id="enom" data-in="enom" autocomplete="off" value="${esc(A.enom)}"></div>
+      <div class="field"><label for="etel">Téléphone</label><input id="etel" type="tel" data-in="etel" autocomplete="off" value="${esc(A.etel)}"></div>
+      <div class="field"><label for="eemail">E‑mail</label><input id="eemail" type="email" data-in="eemail" autocomplete="off" value="${esc(A.eemail)}"></div>
+      <label class="check-row"><input type="checkbox" id="erenv" ${A.erenv ? 'checked' : ''}><span>Lui renvoyer sa confirmation par e‑mail <span class="hint" style="margin:0">(automatique si tu changes l'e‑mail)</span></span></label>
+      ${A.error ? `<div class="error" role="alert">${esc(A.error)}</div>` : ''}
+      <div class="actions"><button class="btn ghost" data-a="detail">Retour</button>
+        <button class="btn primary" data-a="doedit">${A.busy ? '<span class="spin"></span>Un instant…' : 'Enregistrer'}</button></div>`;
+  }
+
   function aOk() {
     return `<div class="done"><div class="check">${CHECK}</div><h1 class="pt" tabindex="-1">C'est fait</h1><p class="sub" style="margin:6px 0 0">${esc(A.done)}</p>
       <div class="actions"><button class="btn primary" data-a="reload">Retour à mes rendez-vous</button></div></div>`;
@@ -927,6 +994,13 @@
     if (a === 'list' || a === 'detail') { A.view = a; A.error = ''; A.busy = false; renderA(); return scrollTop(); }
     if (a === 'reload') return loadAnna().then(scrollTop);
     if (a === 'cancel' || a === 'ask') { A.view = a; A.msg = ''; A.error = ''; renderA(); return scrollTop(); }
+    if (a === 'edit') { Object.assign(A, { view: 'edit', enom: r.nom, etel: r.tel, eemail: r.email, erenv: false, error: '' }); renderA(); return scrollTop(); }
+    if (a === 'doedit') {
+      const cb = document.getElementById('erenv'); A.erenv = !!(cb && cb.checked);
+      const nouvelEmail = A.eemail.trim().toLowerCase() !== r.email;
+      return aPost('anna_corriger', { nom: A.enom, tel: A.etel, email: A.eemail, renvoyer: A.erenv },
+        nouvelEmail || A.erenv ? 'C\'est corrigé. ' + r.prenom + ' reçoit sa confirmation à ' + A.eemail.trim().toLowerCase() + '.' : 'C\'est corrigé.');
+    }
     if (a === 'move') {
       Object.assign(A, { view: 'move', presta: r.prestation_id, semaines: null, date: null, heure: null, libre: false, ldate: r.date, lheure: r.heure, msg: '', error: '' });
       renderA(); scrollTop();
