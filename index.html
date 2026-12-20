@@ -47,8 +47,7 @@
   .cta { display: inline-block; background: var(--char); color: var(--nude-soft); text-decoration: none; padding: 17px 30px; border-radius: 2px;
     transition: background .2s; animation: rise 1s .15s var(--out) both; }
   .cta:hover { background: #000; }
-  .contact { display: flex; justify-content: center; gap: 24px; min-height: 14px; }
-  .contact a, .top a { color: var(--ink); text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 2px; }
+  .top a { color: var(--ink); text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 2px; }
 
   /* ── Écran de réservation ── */
   .topbar { background: var(--nude); display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 12px 12px; position: sticky; top: 0; z-index: 5; }
@@ -233,8 +232,27 @@
     <h1 class="brand" id="brand">Anna<br>Nails</h1>
     <a class="cta caps" href="#reserver">Prendre rendez-vous</a>
   </div>
-  <div class="contact caps" id="contact"></div>
 </section>
+
+<div id="contactPage" hidden>
+  <header class="topbar"><a class="back" href="#" aria-label="Retour à l'accueil">←</a><a class="mini" href="#">Anna Nails</a><span></span></header>
+  <main>
+    <h2>Contact</h2>
+    <p class="sub">Une question, un changement de dernière minute ? Appelle ou écris à Anna.</p>
+    <div class="recap">
+      <div><span>Téléphone</span><b><a href="tel:+32474223772">0474 22 37 72</a></b></div>
+      <div><span>Adresse</span><b>Clos Marie-Thérèse d'Autriche<br>7011 Ghlin (Mons)</b></div>
+      <div><span>Accès</span><b>Premier bâtiment sur la droite en entrant dans le clos</b></div>
+    </div>
+    <div class="stack">
+      <a class="btn primary" href="tel:+32474223772">Appeler Anna</a>
+      <a class="btn line" href="sms:+32474223772">Envoyer un SMS</a>
+      <a class="btn line" id="maps" href="https://www.google.com/maps/search/?api=1&amp;query=Clos%20Marie-Th%C3%A9r%C3%A8se%20d'Autriche%2C%207011%20Ghlin" target="_blank" rel="noopener">Itinéraire</a>
+      <a class="btn soft" href="#reserver">Prendre rendez-vous</a>
+    </div>
+    <p class="small" style="margin-top:22px">Pour changer un rendez-vous pris sur le site, le plus simple est le lien de ton e‑mail de confirmation.</p>
+  </main>
+</div>
 
 <div id="booking" hidden>
   <header class="topbar"><a class="back" href="#" id="back" aria-label="Retour à l'accueil">←</a><a class="mini" href="#" id="mini">Anna Nails</a><span></span></header>
@@ -310,27 +328,35 @@
   function route() {
     takeAnnaKey();
     const anna = !direct && location.hash === '#anna', contact = !direct && location.hash === '#contact';
-    const book = direct || anna || contact || location.hash === '#reserver';
-    document.getElementById('home').hidden = book;
+    const book = direct || anna || location.hash === '#reserver';
+    document.getElementById('home').hidden = book || contact;
+    document.getElementById('contactPage').hidden = !contact;
     document.getElementById('booking').hidden = !book;
     window.scrollTo(0, 0);
-    const m = anna ? 'anna' : contact ? 'contact' : 'client';
+    if (!book) return; // accueil et contact : rien à charger
+    const m = anna ? 'anna' : 'client';
     if (m !== mode) { mode = m; start(); }
   }
-  function start() { return mode === 'anna' ? loadAnna() : mode === 'contact' ? loadContact() : load(); }
+  // Chaque chargement a son numéro : une réponse lente du bot n'écrase jamais l'écran ouvert depuis.
+  let gen = 0;
+  function start() { gen++; return mode === 'anna' ? loadAnna() : load(); }
+  if (IOS) document.getElementById('maps').href = 'https://maps.apple.com/?q=' + encodeURIComponent('Clos Marie-Thérèse d\'Autriche, 7011 Ghlin');
   ['back', 'mini'].forEach(id => { document.getElementById(id).href = direct ? home : '#'; });
   window.addEventListener('hashchange', route);
 
   async function load() {
     if (stop) return unsubscribe();
+    const g = gen;
     try {
       const data = manage ? await call('rdv', null, { id: manage.id, t: manage.t }) : await call('site');
+      if (g !== gen) return;
       if (data.salon) applySalon(data.salon);
       if (data.erreur) return renderMessage('🌸', 'Oups', data.erreur, true);
       state.semaines = data.semaines || [];
       if (manage) { state.rdv = data.rdv; state.presta = data.rdv.prestation_id; state.depose = /\+depose$/.test(state.presta || ''); state.step = 'manage'; }
       render();
     } catch (e) {
+      if (g !== gen) return;
       if (e.pasActive) return renderMessage('🌸', 'Bientôt disponible', 'La réservation en ligne n\'est pas encore activée. En attendant, contacte Anna directement.');
       renderMessage('🌧', 'Connexion impossible', 'Le calendrier n\'a pas pu se charger. Vérifie ta connexion et réessaie.', false, true);
     }
@@ -354,10 +380,6 @@
     // Pas de séparateur entre les mots : chaque morceau de l'accroche passe sur sa propre ligne.
     document.getElementById('tagline').textContent = (s.accroche || '').split(/\s*[\u00b7\u2022|]\s*/)[0] || '';
     document.title = s.nom + ' – Prendre rendez-vous';
-    const f = [];
-    if (s.instagram) f.push('<a href="https://instagram.com/' + encodeURIComponent(s.instagram) + '" target="_blank" rel="noopener">@' + esc(s.instagram) + '</a>');
-    if (s.telephone) f.push('<a href="tel:' + esc(telHref(s.telephone)) + '">' + esc(s.telephone) + '</a>');
-    document.getElementById('contact').innerHTML = f.join('');
     document.getElementById('mini').textContent = s.nom;
   }
 
@@ -526,7 +548,8 @@
       <div class="recap"><div><span>Prestation</span><b>${esc(r.prestation)}</b></div>
         <div><span>Date</span><b>${cap(longDate(r.date))}</b></div><div><span>Heure</span><b>${hm(r.heure)}</b></div><div><span>Durée</span><b>${duree(r.duree)}</b></div>
         ${r.prix != null ? `<div><span>Prix</span><b>${prix(r)}</b></div>` : ''}
-        ${r.adresse ? `<div><span>Adresse</span><b>${esc(r.adresse)}</b></div>` : ''}</div>
+        ${r.adresse ? `<div><span>Adresse</span><b>${esc(r.adresse)}</b></div>` : ''}
+        ${r.acces ? `<div><span>Accès</span><b>${esc(r.acces)}</b></div>` : ''}</div>
       ${addCal(r, state.rdv ? manage.t : state.doneT)}
       <p class="small">Tu reçois un e‑mail de confirmation avec un lien pour modifier ou annuler ton rendez-vous
         (jusqu'à ${s.delai_modif_heures} h avant)${state.form.rappels && !state.rdv ? ', puis un rappel la veille et 1 h avant' : ''}.
@@ -548,7 +571,7 @@
     const lien = location.origin + location.pathname + '?rdv=' + enc(r.id) + '&t=' + enc(t);
     const google = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + enc(s.nom + ' – ' + r.prestation) +
       '&dates=' + debut + '/' + finS + '&ctz=Europe/Brussels' + (r.adresse ? '&location=' + enc(r.adresse) : '') +
-      '&details=' + enc('Modifier ou annuler : ' + lien);
+      '&details=' + enc((r.acces ? r.acces + '.\n' : '') + 'Modifier ou annuler : ' + lien);
     const ics = API + '?api=ics&id=' + enc(r.id) + '&t=' + enc(t);
     const maps = r.adresse ? (IOS ? 'https://maps.apple.com/?q=' : 'https://www.google.com/maps/search/?api=1&query=') + enc(r.adresse) : '';
     return `<div class="addcal"><p class="lbl">Ajouter à mon agenda</p><div class="row2">
@@ -597,7 +620,8 @@
       <div class="recap"><div><span>Prestation</span><b>${esc(r.prestation)}</b></div>
         <div><span>Date</span><b>${cap(longDate(r.date))}</b></div><div><span>Heure</span><b>${hm(r.heure)}</b></div><div><span>Durée</span><b>${duree(r.duree)}</b></div>
         ${r.prix != null ? `<div><span>Prix</span><b>${prix(r)}</b></div>` : ''}
-        ${r.adresse ? `<div><span>Adresse</span><b>${esc(r.adresse)}</b></div>` : ''}</div>
+        ${r.adresse ? `<div><span>Adresse</span><b>${esc(r.adresse)}</b></div>` : ''}
+        ${r.acces ? `<div><span>Accès</span><b>${esc(r.acces)}</b></div>` : ''}</div>
       ${r.demande ? '' : addCal(r, manage.t)}
       ${r.modifiable ? `
         ${state.error ? `<div class="error">${esc(state.error)}</div>` : ''}
@@ -692,30 +716,6 @@
     } catch (e) { state.busy = false; state.error = 'Connexion impossible. Réessaie.'; render(); }
   }
 
-  // ═════════ Contact : téléphone, adresse (quand elle est connue), Instagram ═════════
-  async function loadContact() {
-    if (!state.salon) {
-      app.innerHTML = '<div class="skel"></div><div class="skel"></div>';
-      try { const data = await call('site'); if (data.salon) applySalon(data.salon); }
-      catch (e) { return renderMessage('', 'Connexion impossible', 'Vérifie ta connexion et réessaie.', false, true); }
-      if (!state.salon) return renderMessage('', 'Oups', 'Réessaie dans un instant.', false, true);
-    }
-    const s = state.salon, tel = s.telephone, enc = encodeURIComponent;
-    const maps = s.adresse ? (IOS ? 'https://maps.apple.com/?q=' : 'https://www.google.com/maps/search/?api=1&query=') + enc(s.adresse) : '';
-    app.innerHTML = `<div class="view"><h2>Contact</h2><p class="sub">Une question, un changement de dernière minute ? Écris ou appelle Anna.</p>
-      <div class="recap">
-        ${tel ? `<div><span>Téléphone</span><b><a href="tel:${esc(telHref(tel))}">${esc(tel)}</a></b></div>` : ''}
-        ${s.adresse ? `<div><span>Adresse</span><b>${esc(s.adresse)}</b></div>` : ''}
-        ${s.instagram ? `<div><span>Instagram</span><b><a href="https://instagram.com/${enc(s.instagram)}" target="_blank" rel="noopener">@${esc(s.instagram)}</a></b></div>` : ''}
-      </div>
-      <div class="stack">
-        ${tel ? `<a class="btn primary" href="tel:${esc(telHref(tel))}">Appeler Anna</a><a class="btn line" href="sms:${esc(telHref(tel))}">Envoyer un SMS</a>` : ''}
-        ${maps ? `<a class="btn line" href="${maps}" target="_blank" rel="noopener">Itinéraire</a>` : ''}
-        <a class="btn soft" href="#reserver">Prendre rendez-vous</a>
-      </div>
-      <p class="small" style="margin-top:22px">Pour changer un rendez-vous pris sur le site, le plus simple est le lien de ton e‑mail de confirmation.</p></div>`;
-  }
-
   // ═════════ Espace d'Anna : ses rendez-vous ; déplacer, annuler, demander un autre créneau (la cliente est prévenue par e‑mail) ═════════
   const A = { s: null, data: null, view: 'list', id: null, semaines: null, week: 0, date: null, heure: null, presta: null,
     libre: false, ldate: '', lheure: '', msg: '', busy: false, error: '', done: '' };
@@ -728,12 +728,15 @@
     try { A.s = annaMem || localStorage.getItem('annaEspace'); } catch (e) { A.s = annaMem; }
     if (!A.s) return renderMessage('', 'Espace d\'Anna', 'Ouvre le lien reçu sur Telegram : tape /espace au bot.');
     app.innerHTML = SKEL;
+    const g = gen;
     try {
       const data = await call('anna', null, { s: A.s });
+      if (g !== gen) return;
       if (data.salon) applySalon(data.salon);
       if (data.erreur) return renderMessage('', data.expire ? 'Lien expiré' : 'Oups', data.erreur);
       A.data = data; A.view = 'list'; A.last = null; A.error = ''; renderA();
     } catch (e) {
+      if (g !== gen) return;
       renderMessage('', 'Connexion impossible', 'Vérifie ta connexion et réessaie.', false, true);
     }
   }
