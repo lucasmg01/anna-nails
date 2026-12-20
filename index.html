@@ -99,7 +99,7 @@
   .sub .chip { border: 1px solid var(--line); padding: 4px 8px; }
   .price { font-size: 16px; font-weight: 300; white-space: nowrap; }
 
-  /* Catégories de prestations, dépose, note sur les tarifs */
+  /* Catégories de prestations, note sur les tarifs */
   .cat-h { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 24px; letter-spacing: .03em; margin: 34px 0 4px; }
   .cat-d { color: var(--muted); font-size: 14px; font-weight: 400; line-height: 1.5; margin: 0 0 12px; }
   .cat .service .name { font-size: 20px; }
@@ -304,7 +304,7 @@
   const manage = params.get('rdv') && params.get('t') ? { id: params.get('rdv'), t: params.get('t') } : null;
   const stop = params.get('stop');
 
-  const state = { salon: null, semaines: [], rdv: null, step: 'service', presta: null, mains: '', pieds: '', depose: null, slotFor: null, week: 0, date: null, heure: null,
+  const state = { salon: null, semaines: [], rdv: null, step: 'service', presta: null, mains: '', pieds: '', slotFor: null, week: 0, date: null, heure: null,
     form: { nom: '', tel: '', email: '', note: '', rappels: true, nouvelles: false }, error: '', busy: false, done: null };
 
   // ── outils ──
@@ -314,20 +314,10 @@
   const duree = min => { const h = Math.floor(min / 60), m = min % 60; return h ? h + ' h' + (m ? ' ' + String(m).padStart(2, '0') : '') : m + ' min'; };
   const longDate = ymd => { const x = d(ymd); return JOURS[x.getDay()] + ' ' + x.getDate() + ' ' + MOIS[x.getMonth()]; };
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-  // Ses tarifs, et pour les poses et gainages la même prestation avec la dépose (id « …+depose »), comme le bot.
-  const allPresta = () => {
-    const s = state.salon, D = s.depose, out = [];
-    s.prestations.forEach(p => {
-      out.push(p);
-      if (p.depose && D) out.push(Object.assign({}, p, { id: p.id + '+depose', nom: p.nom + ' + dépose', court: p.court + ' + dépose',
-        duree: p.duree + D.duree, prix: p.prix == null || D.prix == null ? null : p.prix + D.prix, depose: false }));
-    });
-    return out;
-  };
-  // Mains (pose, gainage, retouche) et pieds : une de chaque au plus, à la suite dans le même rendez-vous (id « pose+depose,pieds »), comme le bot.
+  // Mains (pose, gainage, retouche, dépose) et pieds : une de chaque au plus, à la suite dans le même rendez-vous (id « pose,pieds »), comme le bot.
   const zoneOf = p => p.zone || (p.categorie === 'Pieds' ? 'pieds' : 'mains');
   function combo(id) {
-    const all = allPresta(), parts = String(id || '').split(',').filter(Boolean).map(i => all.find(p => p.id === i));
+    const all = state.salon.prestations, parts = String(id || '').split(',').filter(Boolean).map(i => all.find(p => p.id === i));
     if (!parts.length || parts.length > 2 || parts.some(p => !p)) return null;
     if (parts.length === 1) return parts[0];
     if (zoneOf(parts[0]) === zoneOf(parts[1])) return null;
@@ -337,17 +327,10 @@
   }
   const presta = () => combo(state.presta);
   const base = id => id ? state.salon.prestations.find(p => p.id === id) : null;
-  // La question « dépose » se pose pour une pose ou un gainage (pas pour une retouche ni les pieds).
-  const needsDepose = () => { const m = base(state.mains); return !!(m && m.depose && state.salon.depose); };
-  const composer = () => [state.mains ? state.mains + (needsDepose() && state.depose ? '+depose' : '') : '', state.pieds].filter(Boolean).join(',') || null;
-  const prestaPrete = () => !!presta() && !(needsDepose() && state.depose == null);
-  function decompose(id) { // « pose+depose,pieds » → mains, pieds, dépose
-    state.mains = ''; state.pieds = ''; state.depose = null;
-    String(id || '').split(',').filter(Boolean).forEach(x => {
-      const p = base(x.replace(/\+depose$/, ''));
-      if (!p) return;
-      if (zoneOf(p) === 'pieds') state.pieds = p.id; else { state.mains = p.id; state.depose = p.depose ? /\+depose$/.test(x) : null; }
-    });
+  const composer = () => [state.mains, state.pieds].filter(Boolean).join(',') || null;
+  function decompose(id) { // « pose,pieds » → mains, pieds
+    state.mains = ''; state.pieds = '';
+    String(id || '').split(',').forEach(x => { const p = base(x); if (p) state[zoneOf(p)] = p.id; });
   }
   // Numéro belge pour les liens « appeler » : 0474… → +32474…
   const telHref = s => { const x = String(s).replace(/[^\d+]/g, ''); return x.startsWith('00') ? '+' + x.slice(2) : x.startsWith('0') ? '+32' + x.slice(1) : x; };
@@ -463,19 +446,17 @@
   // à l'image suivante, pour que la piste se remplisse et que le repère suivant s'allume.
   const ORDER = ['service', 'slot', 'form', 'done'];
   const CHECK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>';
-  const SEQ = ['service', 'depose', 'slot', 'form', 'done']; // « dépose » : une question dans l'étape Prestation
-  const stepIndex = s => s === 'depose' ? 0 : ORDER.indexOf(s);
   const stepClass = (k, i) => k < i ? 'past' : k === i ? 'on' : '';
   // Une étape déjà remplie se rouvre d'un clic sur son nom (pas après la confirmation).
   function reachable(k) {
     if (state.step === 'done') return false;
     if (k === 0) return true;
-    if (k === 1) return prestaPrete();
-    if (k === 2) return !!(prestaPrete() && state.slotFor === state.presta && state.date && state.heure);
+    if (k === 1) return !!presta();
+    if (k === 2) return !!(presta() && state.slotFor === state.presta && state.date && state.heure);
     return false;
   }
   function stepsBar(from) {
-    const i = stepIndex(state.step);
+    const i = ORDER.indexOf(state.step);
     const labels = { service: 'Prestation', slot: 'Créneau', form: state.rdv ? 'Vérifier' : 'Infos', done: state.rdv ? 'Modifié' : 'Confirmé' };
     return `<nav class="steps" style="--i:${from}" aria-label="Étapes"><ol>` + ORDER.map((s, k) => {
       const inner = `<span class="n" aria-hidden="true">0${k + 1}</span><span class="l">${labels[s]}</span>`;
@@ -488,12 +469,11 @@
 
   let lastStep = null;
   function render() {
-    const v = { service: viewService, depose: viewDepose, slot: viewSlot, form: viewForm, done: viewDone, manage: viewManage }[state.step];
-    const i = stepIndex(state.step), prev = stepIndex(lastStep);
+    const v = { service: viewService, slot: viewSlot, form: viewForm, done: viewDone, manage: viewManage }[state.step];
+    const i = ORDER.indexOf(state.step), prev = ORDER.indexOf(lastStep);
     const changed = state.step !== lastStep;
     const from = changed && prev >= 0 && i >= 0 ? prev : i;
-    const si = SEQ.indexOf(state.step), sp = SEQ.indexOf(lastStep);
-    const dir = !changed ? '' : sp < 0 || si < 0 ? 'view' : si > sp ? 'view fwd' : 'view back';
+    const dir = !changed ? '' : prev < 0 || i < 0 ? 'view' : i > prev ? 'view fwd' : 'view back';
     app.innerHTML = (i >= 0 ? stepsBar(from) : '') + '<div class="' + dir + '">' + v() + '</div>';
     lastStep = state.step;
     bind();
@@ -509,7 +489,7 @@
 
   // ── 1. Prestation ──
   function viewService() {
-    const s = state.salon, D = s.depose, p = presta();
+    const s = state.salon, p = presta();
     const opt = (x, val) => `<option value="${esc(x.id)}" ${x.id === val ? 'selected' : ''}>${esc(x.court || x.nom)} · ${prix(x)} · ${duree(x.duree)}</option>`;
     // Le menu du téléphone montre les catégories ; la case affiche le nom complet, le prix et la durée.
     const field = (zone, id, label) => {
@@ -524,8 +504,7 @@
           <select id="${id}" data-zone="${zone}"><option value="">${zone === 'pieds' ? 'Rien pour les pieds' : 'Rien pour les mains'}</option>${options}</select></div>
         ${d ? `<p class="pick-d">${esc(d)}</p>` : ''}</div>`;
     };
-    const total = p ? `<div class="recap"><div><span>Durée</span><b>${duree(p.duree)}</b></div>${p.prix != null ? `<div><span>Prix</span><b>${prix(p)}</b></div>` : ''}</div>
-      ${needsDepose() && state.depose == null ? `<p class="small" style="margin:-12px 0 0">Tu as déjà du gel sur les ongles ? La dépose ajoute ${prix(D)} et ${duree(D.duree)} : on te pose la question juste après.</p>` : ''}` : '';
+    const total = p ? `<div class="recap"><div><span>Durée</span><b>${duree(p.duree)}</b></div>${p.prix != null ? `<div><span>Prix</span><b>${prix(p)}</b></div>` : ''}</div>` : '';
     return `<h1 class="pt" tabindex="-1">${state.rdv ? 'Ta prestation' : 'Choisis ta prestation'}</h1>
       <p class="sub">${state.rdv ? 'Garde la même ou choisis-en une autre.' : 'Pour les mains, les pieds, ou les deux à la suite.'}</p>
       ${field('mains', 'pm', 'Pour les mains')}
@@ -534,21 +513,6 @@
       ${s.note_tarifs ? `<p class="small tarifs">${esc(s.note_tarifs)}</p>` : ''}
       <div class="actions">${state.rdv ? '<button class="btn ghost" data-go="manage">Retour</button>' : ''}
         <button class="btn primary" data-continue ${p ? '' : 'disabled'}>Continuer</button></div>`;
-  }
-
-  // ── 1 bis. Dépose : question obligatoire après une pose ou un gainage ──
-  function viewDepose() {
-    const D = state.salon.depose;
-    return `<h1 class="pt" tabindex="-1">Une dépose ?</h1>
-      <p class="sub">As-tu déjà du gel ou une pose sur les ongles, faite chez Anna ou ailleurs ? Il faut d'abord la retirer : c'est la dépose.</p>
-      <div class="services">
-        <button class="service" data-depose="1" aria-pressed="${state.depose === true}"><span class="name">Oui, il me faut une dépose</span>
-          <span class="meta"><span class="chip">+ ${duree(D.duree)}</span><span class="price">+ ${prix(D)}</span></span>
-          <span class="desc">Anna retire ton ancien gel avant de commencer.</span></button>
-        <button class="service" data-depose="0" aria-pressed="${state.depose === false}"><span class="name">Non, je n'ai pas de gel</span>
-          <span class="desc">Ongles naturels, rien à retirer : on continue.</span></button>
-      </div>
-      <div class="actions"><button class="btn ghost" data-go="service">Retour</button></div>`;
   }
 
   // ── 2. Créneau ──
@@ -775,8 +739,7 @@
       render(); const again = document.getElementById(sel.id); if (again) again.focus({ preventScroll: true });
     });
     const cont = app.querySelector('[data-continue]');
-    if (cont) cont.onclick = () => { if (!presta()) return; if (needsDepose()) { state.step = 'depose'; render(); scrollTop(); } else goSlot(); };
-    app.querySelectorAll('[data-depose]').forEach(b => b.onclick = () => { state.depose = b.dataset.depose === '1'; state.presta = composer(); goSlot(); });
+    if (cont) cont.onclick = () => { if (presta()) goSlot(); };
     const ex = document.getElementById('exemples');
     if (ex) ex.onclick = exemples;
     app.querySelectorAll('[data-week]').forEach(b => b.onclick = () => {
@@ -976,8 +939,8 @@
   function aMove() {
     const r = cur(), ids = String(A.presta || '').split(',');
     const zsel = (zone, id, label) => {
-      const val = ids.find(i => { const p = allPresta().find(x => x.id === i); return p && zoneOf(p) === zone; }) || '';
-      return `<div class="field"><label for="${id}">${label}</label><select id="${id}" data-presta="${zone}"><option value="">Rien</option>${allPresta().filter(p => zoneOf(p) === zone)
+      const val = ids.find(i => { const p = state.salon.prestations.find(x => x.id === i); return p && zoneOf(p) === zone; }) || '';
+      return `<div class="field"><label for="${id}">${label}</label><select id="${id}" data-presta="${zone}"><option value="">Rien</option>${state.salon.prestations.filter(p => zoneOf(p) === zone)
         .map(p => `<option value="${esc(p.id)}" ${p.id === val ? 'selected' : ''}>${esc(p.nom)} (${duree(p.duree)})</option>`).join('')}</select></div>`;
     };
     let picker = SKEL;
