@@ -106,18 +106,37 @@
   .cat .service .name { font-size: 20px; }
   .tarifs { margin-top: 26px; }
 
-  /* Prestations : une liste déroulante pour les mains, une pour les pieds (le menu natif du téléphone s'ouvre au toucher) */
-  .pick { margin: 0 0 28px; }
-  .sel { position: relative; border-bottom: 1px solid var(--field); padding: 12px 30px 12px 0; min-height: 54px; transition: border-color .25s; }
-  .sel:hover { border-bottom-color: var(--ink); }
-  .sel:has(select:focus-visible) { outline: 1px solid var(--ink); outline-offset: 4px; }
-  .sel::after { content: ''; position: absolute; right: 6px; top: 50%; width: 8px; height: 8px; margin-top: -7px; border-right: 1px solid var(--ink);
-    border-bottom: 1px solid var(--ink); transform: rotate(45deg); pointer-events: none; }
-  .sel select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; font-size: 16px; }
-  .sel-v { display: block; font-family: var(--display); font-size: 21px; line-height: 1.2; }
+  /* Prestations : deux listes déroulantes (mains, pieds). Dedans, les catégories se déplient une à la fois. */
+  .pick { margin: 0 0 24px; }
+  .pick .lbl { margin: 0 0 8px; }
+  .sel, .cat-b, .opt { width: 100%; text-align: left; background: transparent; border: 0; border-radius: 0; color: inherit; -webkit-tap-highlight-color: transparent; }
+  .sel { display: flex; justify-content: space-between; align-items: center; gap: 14px; min-height: 58px; padding: 13px 16px; background: var(--white);
+    border: 1px solid var(--field); transition: border-color .2s; }
+  .sel:hover, .sel[aria-expanded="true"] { border-color: var(--ink); }
+  .chev { flex: 0 0 8px; width: 8px; height: 8px; margin: -5px 4px 0 0; border-right: 1px solid var(--ink); border-bottom: 1px solid var(--ink); transform: rotate(45deg); transition: transform .25s; }
+  [aria-expanded="true"] > .chev { transform: rotate(-135deg); margin-top: 5px; }
+  .sel-v { font-family: var(--display); font-size: 20px; line-height: 1.2; }
   .sel-v small { display: block; font-family: var(--sans); font-size: 14px; color: var(--muted); margin-top: 5px; letter-spacing: .02em; }
-  .sel-v.vide { color: var(--muted); font-family: var(--sans); font-size: 16px; line-height: 1.8; }
-  .pick-d { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 8px 0 0; }
+  .sel-v.vide { color: var(--muted); font-family: var(--sans); font-size: 16px; }
+  .panel { background: var(--white); border: 1px solid var(--ink); border-top: 0; animation: rise .3s var(--out) both; }
+  .panel > * + * { border-top: 1px solid var(--line); }
+  .cat-b { display: flex; justify-content: space-between; align-items: center; gap: 14px; min-height: 58px; padding: 12px 16px; transition: background .2s; }
+  .cat-b .nm { font-family: var(--display); font-size: 19px; line-height: 1.2; }
+  .cat-b .from { margin-left: auto; font-size: 14px; color: var(--muted); white-space: nowrap; }
+  .cat-b:hover, .opt:hover { background: rgba(217, 184, 173, .18); }
+  .cat-b[aria-expanded="true"] { background: var(--nude-soft); }
+  .opts { padding: 4px 0 8px; animation: rise .3s var(--out) both; }
+  .opts-d { margin: 0; padding: 10px 16px 6px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+  .opt { display: grid; grid-template-columns: 1fr auto; gap: 3px 14px; align-items: baseline; min-height: 48px; align-content: center; padding: 11px 16px; font-size: 15.5px; line-height: 1.35; transition: background .2s; }
+  .opts .opt { padding-left: 28px; }
+  .opt .p { white-space: nowrap; font-size: 14.5px; }
+  .opt .desc { grid-column: 1 / -1; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
+  .opt[aria-pressed="true"] { background: var(--nude-soft); }
+  .opt[aria-pressed="true"] .nm::before { content: '✓'; margin-right: 8px; }
+  .opt.none { color: var(--muted); }
+  .panel :focus-visible { outline-offset: -3px; }
+  .pick-d { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 9px 0 0; }
+  .recap.total { border: 0; background: var(--nude-soft); padding: 16px; margin-bottom: 0; }
   .testband { background: var(--char); color: var(--nude-soft); text-align: center; font-size: 12px; letter-spacing: .06em; padding: 8px 12px; line-height: 1.5; }
 
   /* Semaine, jours, heures */
@@ -491,25 +510,32 @@
   // ── 1. Prestation ──
   function viewService() {
     const s = state.salon, p = presta();
-    const opt = (x, val) => `<option value="${esc(x.id)}" ${x.id === val ? 'selected' : ''}>${esc(x.court || x.nom)} · ${prix(x)} · ${duree(x.duree)}</option>`;
-    // Le menu du téléphone montre les catégories ; la case affiche le nom complet, le prix et la durée.
-    const field = (zone, id, label) => {
-      const val = zone === 'pieds' ? state.pieds : state.mains, cur = base(val), cats = [];
+    // Une case qui s'ouvre sur les catégories ; chaque catégorie se déplie sur ses prestations (une seule ouverte à la fois).
+    const field = (zone, label, vide) => {
+      const val = state[zone], cur = base(val), cats = [];
       s.prestations.filter(x => zoneOf(x) === zone).forEach(x => { let c = cats.find(y => y.nom === x.categorie); if (!c) cats.push(c = { nom: x.categorie, items: [] }); c.items.push(x); });
-      const options = cats.length > 1 ? cats.map(c => `<optgroup label="${esc(c.nom)}">${c.items.map(x => opt(x, val)).join('')}</optgroup>`).join('')
-        : cats.map(c => c.items.map(x => opt(x, val)).join('')).join('');
+      const opt = (x, nom) => `<button type="button" class="opt" data-zone="${zone}" data-pick="${esc(x.id)}" aria-pressed="${x.id === val}"><span class="nm">${esc(nom)}</span>
+          <span class="p">${x.prix != null ? prix(x) + ' · ' : ''}${duree(x.duree)}</span>${x.description ? `<span class="desc">${esc(x.description)}</span>` : ''}</button>`;
+      const des = c => { const l = c.items.filter(x => x.prix != null).sort((a, b) => a.prix - b.prix); return l.length ? `<span class="from">dès ${prix(l[0])}</span>` : ''; };
+      const liste = cats.length === 1 ? cats[0].items.map(x => opt(x, x.court || x.nom)).join('') : cats.map((c, k) => {
+        if (c.items.length === 1) return opt(c.items[0], c.nom).replace('class="nm"', 'class="nm" style="font-family:var(--display);font-size:19px"');
+        const ouverte = !!cur && cur.categorie === c.nom, d = (s.categories || {})[c.nom];
+        return `<div><button type="button" class="cat-b" aria-expanded="${ouverte}" aria-controls="c-${zone}-${k}"><span class="nm">${esc(c.nom)}</span>${des(c)}<span class="chev" aria-hidden="true"></span></button>
+          <div class="opts" id="c-${zone}-${k}" ${ouverte ? '' : 'hidden'}>${d ? `<p class="opts-d">${esc(d)}</p>` : ''}${c.items.map(x => opt(x, x.court || x.nom)).join('')}</div></div>`;
+      }).join('');
       const d = cur ? [(s.categories || {})[cur.categorie], cur.description].filter(Boolean).join(' ') : '';
-      return `<div class="pick"><label for="${id}">${label}</label>
-        <div class="sel">${cur ? `<span class="sel-v" aria-hidden="true">${esc(cur.nom)}<small>${prix(cur)} · ${duree(cur.duree)}</small></span>`
-          : '<span class="sel-v vide" aria-hidden="true">Choisir</span>'}
-          <select id="${id}" data-zone="${zone}"><option value="">${zone === 'pieds' ? 'Rien pour les pieds' : 'Rien pour les mains'}</option>${options}</select></div>
+      return `<div class="pick"><p class="lbl" id="l-${zone}">${label}</p>
+        <button type="button" class="sel" id="s-${zone}" aria-expanded="false" aria-controls="p-${zone}" aria-labelledby="l-${zone} v-${zone}">
+          ${cur ? `<span class="sel-v" id="v-${zone}">${esc(cur.nom)} <small>${cur.prix != null ? prix(cur) + ' · ' : ''}${duree(cur.duree)}</small></span>` : `<span class="sel-v vide" id="v-${zone}">Choisir</span>`}
+          <span class="chev" aria-hidden="true"></span></button>
+        <div class="panel" id="p-${zone}" hidden>${liste}${cur ? `<button type="button" class="opt none" data-zone="${zone}" data-pick="">${vide}</button>` : ''}</div>
         ${d ? `<p class="pick-d">${esc(d)}</p>` : ''}</div>`;
     };
-    const total = p ? `<div class="recap"><div><span>Durée</span><b>${duree(p.duree)}</b></div>${p.prix != null ? `<div><span>Prix</span><b>${prix(p)}</b></div>` : ''}</div>` : '';
+    const total = p ? `<div class="recap total"><div><span>Durée</span><b>${duree(p.duree)}</b></div>${p.prix != null ? `<div><span>Prix</span><b>${prix(p)}</b></div>` : ''}</div>` : '';
     return `<h1 class="pt" tabindex="-1">${state.rdv ? 'Ta prestation' : 'Choisis ta prestation'}</h1>
       <p class="sub">${state.rdv ? 'Garde la même ou choisis-en une autre.' : 'Pour les mains, les pieds, ou les deux à la suite.'}</p>
-      ${field('mains', 'pm', 'Pour les mains')}
-      ${field('pieds', 'pp', 'Pour les pieds')}
+      ${field('mains', 'Pour les mains', 'Rien pour les mains')}
+      ${field('pieds', 'Pour les pieds', 'Rien pour les pieds')}
       ${total}
       ${s.note_tarifs ? `<p class="small tarifs">${esc(s.note_tarifs)}</p>` : ''}
       <div class="actions">${state.rdv ? '<button class="btn ghost" data-go="manage">Retour</button>' : ''}
@@ -735,9 +761,21 @@
 
   // ── Interactions ──
   function bind() {
-    app.querySelectorAll('select[data-zone]').forEach(sel => sel.onchange = () => {
-      state[sel.dataset.zone] = sel.value; state.presta = composer(); state.error = '';
-      render(); const again = document.getElementById(sel.id); if (again) again.focus({ preventScroll: true });
+    // Listes déroulantes des prestations
+    const plier = (b, ouvrir) => { b.setAttribute('aria-expanded', ouvrir); document.getElementById(b.getAttribute('aria-controls')).hidden = !ouvrir; };
+    const ouvert = b => b.getAttribute('aria-expanded') === 'true';
+    app.querySelectorAll('.sel').forEach(b => {
+      b.onclick = () => { const o = !ouvert(b); app.querySelectorAll('.sel').forEach(x => plier(x, x === b && o)); };
+      b.parentNode.onkeydown = e => { if (e.key === 'Escape' && ouvert(b)) { plier(b, false); b.focus(); } };
+    });
+    app.querySelectorAll('.cat-b').forEach(b => b.onclick = () => {
+      const o = !ouvert(b); b.closest('.panel').querySelectorAll('.cat-b').forEach(x => plier(x, x === b && o));
+      if (o && b.getBoundingClientRect().top < 70) b.scrollIntoView({ block: 'center' }); // la catégorie fermée au-dessus a fait remonter la page
+    });
+    app.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
+      const zone = b.dataset.zone; state[zone] = b.dataset.pick; state.presta = composer(); state.error = '';
+      render(); const s = document.getElementById('s-' + zone); s.focus({ preventScroll: true });
+      if (s.getBoundingClientRect().top < 110) window.scrollBy(0, s.getBoundingClientRect().top - 110);
     });
     const cont = app.querySelector('[data-continue]');
     if (cont) cont.onclick = () => { if (presta()) goSlot(); };
