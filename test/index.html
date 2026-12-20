@@ -685,7 +685,7 @@
       ${addCal(r, state.rdv ? manage.t : state.doneT)}
       <p class="small">Tu reçois un e‑mail de confirmation${state.rdv ? '' : ` à <b>${esc(state.form.email.trim().toLowerCase())}</b>`} avec un lien pour modifier ou annuler ton rendez-vous
         (jusqu'à ${s.delai_modif_heures} h avant)${state.form.rappels && !state.rdv ? ', puis un rappel la veille et 1 h avant' : ''}.
-        Pense à regarder tes spams si tu ne le vois pas.${state.rdv ? '' : ' Une faute dans l\'adresse ? Appelle Anna, elle la corrige et tu reçois ta confirmation.'}</p>
+        Tu ne le vois pas ? Regarde dans tes spams et marque-le « Non spam » : les rappels arriveront ensuite au bon endroit.${state.rdv ? '' : ' Une faute dans l\'adresse ? Appelle Anna, elle la corrige et tu reçois ta confirmation.'}</p>
       ${TEST && !state.rdv && state.doneT ? `<div class="optin" style="text-align:left"><p class="lbl" style="margin-bottom:8px">Version test</p>${state.exemples === 'ok'
         ? '<p style="margin:0">C\'est parti : 5 mails arrivent à ton adresse (rappel la veille, rappel 1 h avant, demande de changer, déplacé par Anna, annulé par Anna). Ta réservation test ne change pas.</p>'
         : `<p>Recevoir aussi les autres mails qu'une cliente peut recevoir : les deux rappels, et quand Anna déplace, annule ou demande de changer.</p>
