@@ -20,7 +20,9 @@
     --paper: #f6f2ef;
     --ink: #262322;
     --char: #2a2727;
-    --muted: #7e716c;
+    --muted: #625650;   /* 6,4:1 sur le fond, 5,3:1 sur le rose clair */
+    --field: #8f827c;   /* contour des champs : 3,3:1 */
+    --faint: #8f827c;
     --line: #dcd0ca;
     --white: #fff;
     --display: 'Marcellus', 'Trajan Pro', Georgia, serif;
@@ -61,18 +63,22 @@
   /* Étapes : un trait qui glisse sous l'étape en cours, comme un onglet */
   .steps { position: relative; margin: 0 0 34px; border-bottom: 1px solid var(--line); }
   .steps ol { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; padding: 0; list-style: none; }
-  .steps li { display: flex; flex-direction: column; align-items: center; gap: 3px; padding-bottom: 12px; color: var(--muted); opacity: .55;
-    transition: opacity .35s, color .35s; }
-  .steps .n { font-size: 11px; font-weight: 300; letter-spacing: .1em; }
-  .steps .l { font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; white-space: nowrap; }
-  .steps li.past { opacity: 1; color: var(--muted); }
-  .steps li.on { opacity: 1; color: var(--ink); transition-delay: .25s; }
+  .steps li { color: var(--faint); transition: color .35s; }
+  .stp { width: 100%; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; padding: 4px 0 12px;
+    background: none; border: 0; color: inherit; font: inherit; -webkit-tap-highlight-color: transparent; }
+  button.stp { cursor: pointer; }
+  button.stp:hover .l { text-decoration: underline; text-underline-offset: 4px; }
+  .steps .n { font-size: 11.5px; font-weight: 400; letter-spacing: .1em; }
+  .steps .l { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
+  .steps li.past, .steps li.ok { color: var(--muted); }
+  .steps li.on { color: var(--ink); transition-delay: .25s; }
   .steps .bar { position: absolute; bottom: -1px; left: calc(var(--i, 0) * 25%); width: 25%; height: 1px; background: var(--ink);
     transition: left .6s var(--ease); }
   .steps .bar::after { content: ''; position: absolute; left: 50%; top: -2px; width: 5px; height: 5px; margin-left: -2.5px; background: var(--ink); transform: rotate(45deg); }
 
-  h2 { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: clamp(30px, 8vw, 40px); line-height: 1.02; letter-spacing: .02em; margin: 0 0 10px; }
-  .sub { color: var(--muted); margin: 0 0 26px; font-size: 15px; font-weight: 300; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pt:focus, .nt:focus { outline: none; }
+  .pt { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: clamp(30px, 8vw, 40px); line-height: 1.02; letter-spacing: .02em; margin: 0 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 26px; font-size: 15px; font-weight: 400; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .view { animation: rise .55s var(--out) both; }
   .view.fwd { animation-name: from-right; }
   .view.back { animation-name: from-left; }
@@ -87,15 +93,15 @@
   .service:hover { background: rgba(217, 184, 173, .18); padding-left: 12px; }
   .service[aria-pressed="true"] { background: var(--nude-soft); padding-left: 12px; }
   .service .name { font-family: var(--display); font-size: 23px; line-height: 1.15; }
-  .service .desc { grid-column: 1 / -1; color: var(--muted); font-size: 14px; font-weight: 300; line-height: 1.5; }
+  .service .desc { grid-column: 1 / -1; color: var(--muted); font-size: 14px; font-weight: 400; line-height: 1.5; }
   .meta { display: flex; gap: 12px; align-items: baseline; justify-self: end; }
-  .chip { font-size: 10.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  .chip { font-size: 11.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
   .sub .chip { border: 1px solid var(--line); padding: 4px 8px; }
   .price { font-size: 16px; font-weight: 300; white-space: nowrap; }
 
   /* Catégories de prestations, dépose, note sur les tarifs */
   .cat-h { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 24px; letter-spacing: .03em; margin: 34px 0 4px; }
-  .cat-d { color: var(--muted); font-size: 14px; font-weight: 300; line-height: 1.5; margin: 0 0 12px; }
+  .cat-d { color: var(--muted); font-size: 14px; font-weight: 400; line-height: 1.5; margin: 0 0 12px; }
   .cat .service .name { font-size: 20px; }
   .depose { background: var(--nude-soft); padding: 14px 16px; margin: 0 0 4px; }
   .tarifs { margin-top: 26px; }
@@ -110,7 +116,7 @@
   .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 24px; }
   .day { border: 1px solid var(--line); background: var(--white); border-radius: 0; padding: 10px 0 9px; text-align: center;
     display: flex; flex-direction: column; align-items: center; gap: 2px; transition: background .2s, color .2s, border-color .2s; min-width: 0; }
-  .day .dn { font-size: 9.5px; font-weight: 500; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); }
+  .day .dn { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); }
   .day .dd { font-size: 20px; font-weight: 300; line-height: 1.25; }
   .day .dot { width: 4px; height: 4px; background: var(--nude); transform: rotate(45deg); margin-top: 3px; }
   .day:hover:not(:disabled) { border-color: var(--ink); }
@@ -118,7 +124,7 @@
   .day[aria-pressed="true"] .dn { color: var(--nude); }
   .day:disabled { background: transparent; cursor: default; opacity: .35; }
   .day:disabled .dot { visibility: hidden; }
-  .slots-title { font-size: 10.5px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .2em; margin: 20px 0 10px; }
+  .slots-title { font-size: 11.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .2em; margin: 20px 0 10px; }
   .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 6px; }
   .slot { border: 1px solid var(--line); background: var(--white); color: var(--ink); border-radius: 0; padding: 12px 0; font-size: 15px; font-weight: 400;
     letter-spacing: .04em; transition: background .18s, color .18s, border-color .18s; }
@@ -126,29 +132,29 @@
   .slot[aria-pressed="true"] { background: var(--char); border-color: var(--char); color: var(--nude-soft); }
   .notice { text-align: center; background: var(--nude-soft); padding: 34px 24px; color: var(--ink); }
   .notice .big { display: none; }
-  .notice h3 { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 26px; letter-spacing: .02em; margin: 0 0 10px; }
-  .notice p { margin: 0; color: var(--muted); line-height: 1.6; font-size: 15px; font-weight: 300; }
+  .notice h1, .notice h2, .notice h3 { font-family: var(--display); font-weight: 400; text-transform: uppercase; font-size: 26px; letter-spacing: .02em; margin: 0 0 10px; }
+  .notice p { margin: 0; color: var(--muted); line-height: 1.6; font-size: 15px; font-weight: 400; }
   .notice .link { margin-top: 18px; }
   .notice a { color: var(--ink); }
 
   /* Récap, formulaire */
   .recap { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); padding: 14px 0; margin-bottom: 26px; display: grid; gap: 9px; font-size: 15px; }
   .recap div { display: flex; justify-content: space-between; gap: 12px; }
-  .recap span { color: var(--muted); font-size: 10.5px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; padding-top: 3px; }
+  .recap span { color: var(--muted); font-size: 11.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; padding-top: 3px; }
   .recap b { text-align: right; font-weight: 400; }
-  label { display: block; font-size: 10.5px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; margin: 0 0 4px; color: var(--muted); }
+  label { display: block; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; margin: 0 0 4px; color: var(--muted); }
   .field { margin-bottom: 20px; }
-  .hint { font-weight: 400; letter-spacing: .06em; text-transform: none; font-size: 12px; margin-left: 6px; opacity: .8; }
-  input, textarea { width: 100%; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 10px 0; background: transparent;
+  .hint { font-weight: 400; letter-spacing: .02em; text-transform: none; font-size: 13px; margin-left: 6px; }
+  input, textarea { width: 100%; border: 0; border-bottom: 1px solid var(--field); border-radius: 0; padding: 10px 0; background: transparent;
     font-size: 16px; transition: border-color .25s; }
   input:focus, textarea:focus { outline: none; border-bottom-color: var(--ink); }
-  input::placeholder, textarea::placeholder { color: #b5a9a4; }
+  input::placeholder, textarea::placeholder { color: #776a65; opacity: 1; }
   textarea { min-height: 70px; resize: vertical; }
-  .check-row { display: flex; gap: 12px; align-items: flex-start; font-weight: 300; font-size: 14.5px; letter-spacing: 0; text-transform: none; color: var(--ink);
+  .check-row { display: flex; gap: 12px; align-items: flex-start; font-weight: 400; font-size: 15px; letter-spacing: 0; text-transform: none; color: var(--ink);
     line-height: 1.5; margin: 6px 0 12px; cursor: pointer; }
   .check-row input { width: 18px; height: 18px; flex: 0 0 18px; margin: 2px 0 0; accent-color: var(--char); padding: 0; border: 0; }
   .check-row b { font-weight: 500; }
-  .privacy { font-size: 12.5px; color: var(--muted); font-weight: 300; line-height: 1.55; margin: 6px 0 0; }
+  .privacy { font-size: 13.5px; color: var(--muted); font-weight: 400; line-height: 1.55; margin: 6px 0 0; }
   .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
   /* Boutons rectangulaires, petites capitales */
@@ -176,28 +182,28 @@
   @keyframes draw { to { stroke-dashoffset: 0; } }
   .done .sub { justify-content: center; }
   .done .recap { text-align: left; margin-top: 22px; }
-  .small { font-size: 14px; color: var(--muted); font-weight: 300; line-height: 1.6; }
+  .small { font-size: 14.5px; color: var(--muted); font-weight: 400; line-height: 1.6; }
 
   /* Ajouter à mon agenda, itinéraire, « tiens-moi au courant » après coup */
   .btn.line { display: block; background: transparent; color: var(--ink); border: 1px solid var(--ink); text-decoration: none; text-align: center; padding: 14px 10px; }
   .btn.line:hover { background: var(--ink); color: var(--nude-soft); }
-  .lbl { font-size: 10.5px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+  .lbl { font-size: 11.5px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
   .addcal { margin: 26px 0 4px; text-align: left; }
   .addcal .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .addcal .full { margin-top: 8px; }
   .optin { background: var(--nude-soft); padding: 22px 20px; margin-top: 22px; text-align: center; }
   .optin p { margin: 0 0 14px; font-size: 15px; font-weight: 300; line-height: 1.5; }
-  .optin .small { margin: 12px 0 0; font-size: 12.5px; }
+  .optin .small { margin: 12px 0 0; font-size: 13.5px; }
 
   /* Espace d'Anna */
-  .ea-day { font-size: 10.5px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin: 26px 0 8px; }
+  .ea-day { font-size: 11.5px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin: 26px 0 8px; }
   .ea-row { width: 100%; display: grid; grid-template-columns: 58px 1fr 12px; gap: 12px; align-items: center; text-align: left; background: var(--white);
     border: 1px solid var(--line); border-radius: 0; padding: 14px; margin-bottom: 6px; transition: border-color .2s; }
   .ea-row:hover { border-color: var(--ink); }
   .ea-row .t { font-size: 17px; font-weight: 300; letter-spacing: .02em; }
   .ea-row .who { display: grid; gap: 3px; min-width: 0; }
   .ea-row .who b { font-family: var(--display); font-weight: 400; font-size: 19px; line-height: 1.15; }
-  .ea-row .who span { color: var(--muted); font-size: 13px; font-weight: 300; }
+  .ea-row .who span { color: var(--muted); font-size: 13.5px; font-weight: 400; }
   .ea-row .go { color: var(--muted); }
   .ea-row.ag { background: transparent; cursor: default; }
   .ea-row.ag:hover { border-color: var(--line); }
@@ -211,7 +217,7 @@
   .wk.on { border-color: var(--ink); color: var(--ink); }
   .recap a { color: var(--ink); }
   select { font-family: var(--sans); width: 100%; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; padding: 10px 0; font-size: 16px;
-    -webkit-appearance: none; appearance: none; color: var(--ink); }
+    -webkit-appearance: none; appearance: none; color: var(--ink); border-bottom-color: var(--field); }
   .linkbtn { background: none; border: 0; padding: 0; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; font-size: 14px; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 
@@ -221,7 +227,7 @@
 
   /* Pied de page anthracite */
   a { color: var(--ink); }
-  @media (max-width: 380px) { .day .dd { font-size: 21px; } .day .dn { font-size: 8.5px; letter-spacing: .05em; } .days { gap: 3px; } .steps .l { font-size: 9px; letter-spacing: .1em; } }
+  @media (max-width: 380px) { .day .dd { font-size: 21px; } .day .dn { font-size: 9.5px; letter-spacing: .05em; } .days { gap: 3px; } .steps .l { font-size: 10px; letter-spacing: .06em; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .check path { stroke-dashoffset: 0; } }
 </style>
 </head>
@@ -237,12 +243,11 @@
 <div id="contactPage" hidden>
   <header class="topbar"><a class="back" href="#" aria-label="Retour à l'accueil">←</a><a class="mini" href="#">Anna Nails</a><span></span></header>
   <main>
-    <h2>Contact</h2>
-    <p class="sub">Une question, un changement de dernière minute ? Appelle ou écris à Anna.</p>
+    <h1 class="pt" tabindex="-1">Contact</h1>
+    <p class="sub">Une question, un changement de dernière minute ? Appelle ou écris à Anna. Tu peux aussi simplement modifier ton rendez-vous via le lien de ton e‑mail de confirmation.</p>
     <div class="recap">
       <div><span>Téléphone</span><b><a href="tel:+32474223772">0474 22 37 72</a></b></div>
       <div><span>Adresse</span><b>Clos Marie-Thérèse d'Autriche<br>7011 Ghlin (Mons)</b></div>
-      <div><span>Accès</span><b>Premier bâtiment sur la droite en entrant dans le clos</b></div>
     </div>
     <div class="stack">
       <a class="btn primary" href="tel:+32474223772">Appeler Anna</a>
@@ -250,14 +255,13 @@
       <a class="btn line" id="maps" href="https://www.google.com/maps/search/?api=1&amp;query=Clos%20Marie-Th%C3%A9r%C3%A8se%20d'Autriche%2C%207011%20Ghlin" target="_blank" rel="noopener">Itinéraire</a>
       <a class="btn soft" href="#reserver">Prendre rendez-vous</a>
     </div>
-    <p class="small" style="margin-top:22px">Pour changer un rendez-vous pris sur le site, le plus simple est le lien de ton e‑mail de confirmation.</p>
   </main>
 </div>
 
 <div id="booking" hidden>
   <header class="topbar"><a class="back" href="#" id="back" aria-label="Retour à l'accueil">←</a><a class="mini" href="#" id="mini">Anna Nails</a><span></span></header>
   <main>
-    <div class="card" id="app" aria-live="polite">
+    <div class="card" id="app">
       <div class="skel"></div><div class="skel"></div><div class="skel"></div>
     </div>
   </main>
@@ -384,7 +388,7 @@
   }
 
   function renderMessage(icon, title, text, withHome, retry) {
-    app.innerHTML = `<div class="view notice"><div class="big">${icon}</div><h3>${esc(title)}</h3><p>${esc(text)}</p>
+    app.innerHTML = `<div class="view notice"><div class="big">${icon}</div><h1 class="nt" tabindex="-1">${esc(title)}</h1><p>${esc(text)}</p>
       ${retry ? '<div class="actions"><button class="btn primary" id="retry">Réessayer</button></div>' : ''}
       ${withHome ? '<div class="link"><a href="' + home + '#reserver">Prendre un rendez-vous</a></div>' : ''}</div>`;
     const r = document.getElementById('retry');
@@ -396,10 +400,24 @@
   const ORDER = ['service', 'slot', 'form', 'done'];
   const CHECK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>';
   const stepClass = (k, i) => k < i ? 'past' : k === i ? 'on' : '';
+  // Une étape déjà remplie se rouvre d'un clic sur son nom (pas après la confirmation).
+  function reachable(k) {
+    if (state.step === 'done') return false;
+    if (k === 0) return true;
+    if (k === 1) return !!presta();
+    if (k === 2) return !!(presta() && state.date && state.heure);
+    return false;
+  }
   function stepsBar(from) {
+    const i = ORDER.indexOf(state.step);
     const labels = { service: 'Prestation', slot: 'Créneau', form: state.rdv ? 'Vérifier' : 'Infos', done: state.rdv ? 'Modifié' : 'Confirmé' };
-    return `<div class="steps" style="--i:${from}"><ol>` +
-      ORDER.map((s, k) => `<li class="${stepClass(k, from)}"><span class="n">0${k + 1}</span><span class="l">${labels[s]}</span></li>`).join('') + '</ol><span class="bar"></span></div>';
+    return `<nav class="steps" style="--i:${from}" aria-label="Étapes"><ol>` + ORDER.map((s, k) => {
+      const inner = `<span class="n" aria-hidden="true">0${k + 1}</span><span class="l">${labels[s]}</span>`;
+      const cls = stepClass(k, from) + (k > i && reachable(k) ? ' ok' : '');
+      if (k === i) return `<li class="${cls}"><span class="stp" aria-current="step">${inner}</span></li>`;
+      if (reachable(k)) return `<li class="${cls}"><button type="button" class="stp" data-step="${s}">${inner}</button></li>`;
+      return `<li class="${cls}"><span class="stp">${inner}</span></li>`;
+    }).join('') + '</ol><span class="bar" aria-hidden="true"></span></nav>';
   }
 
   let lastStep = null;
@@ -412,11 +430,12 @@
     app.innerHTML = (i >= 0 ? stepsBar(from) : '') + '<div class="' + dir + '">' + v() + '</div>';
     lastStep = state.step;
     bind();
+    if (changed) { const h = app.querySelector('h1'); if (h) h.focus({ preventScroll: true }); }
     if (from !== i) {
       const bar = app.querySelector('.steps');
       requestAnimationFrame(() => requestAnimationFrame(() => {
         bar.style.setProperty('--i', i);
-        bar.querySelectorAll('li').forEach((li, k) => { li.className = stepClass(k, i); });
+        bar.querySelectorAll('li').forEach((li, k) => { li.className = stepClass(k, i) + (k > i && reachable(k) ? ' ok' : ''); });
       }));
     }
   }
@@ -436,10 +455,10 @@
     };
     const depose = D && s.prestations.some(p => p.depose) ? `<label class="check-row depose"><input type="checkbox" id="depose" ${avec ? 'checked' : ''}>
         <span><b>Avec dépose</b> : tu as déjà du gel ou une pose à retirer (+${prix(D)}, ${duree(D.duree)} de plus). Pour les poses et les gainages.</span></label>` : '';
-    return `<h2>${state.rdv ? 'Ta prestation' : 'Choisis ta prestation'}</h2>
+    return `<h1 class="pt" tabindex="-1">${state.rdv ? 'Ta prestation' : 'Choisis ta prestation'}</h1>
       <p class="sub">${state.rdv ? 'Garde la même ou choisis-en une autre.' : 'Tu pourras choisir ton créneau juste après.'}</p>
       ${depose}
-      ${cats.map(c => `<div class="cat">${c.nom ? `<h3 class="cat-h">${esc(c.nom)}</h3>` : ''}
+      ${cats.map(c => `<div class="cat">${c.nom ? `<h2 class="cat-h">${esc(c.nom)}</h2>` : ''}
         ${(s.categories || {})[c.nom] ? `<p class="cat-d">${esc(s.categories[c.nom])}</p>` : ''}
         <div class="services">${c.items.map(row).join('')}</div></div>`).join('')}
       ${s.note_tarifs ? `<p class="small tarifs">${esc(s.note_tarifs)}</p>` : ''}
@@ -463,7 +482,7 @@
     const today = new Date(); today.setHours(0, 0, 0, 0);
     let body;
     if (!wk.fixee) {
-      body = `<div class="notice"><div class="big">🌸</div><h3>Horaires pas encore fixés</h3>
+      body = `<div class="notice"><div class="big">🌸</div><h2>Horaires pas encore fixés</h2>
         <p>Anna n'a pas encore publié ses horaires pour cette semaine.<br>Elle les ajoute au fil des jours : repasse très bientôt&nbsp;!</p>
         ${nextOpenWeek() != null ? '<div class="link"><button class="btn soft" data-week="' + nextOpenWeek() + '">Voir la première semaine disponible</button></div>' : ''}</div>`;
     } else {
@@ -483,19 +502,19 @@
             `<button class="slot" data-heure="${h}" aria-pressed="${h === state.heure}">${hm(h)}</button>`).join('')}</div>` : '';
         }).join('');
       } else if (!wk.jours.some(j => slotsOf(j).length)) {
-        slots = `<div class="notice"><div class="big">🗓</div><h3>Semaine complète</h3><p>Plus de créneau de ${duree(p.duree)} cette semaine.</p>
+        slots = `<div class="notice"><div class="big">🗓</div><h2>Semaine complète</h2><p>Plus de créneau de ${duree(p.duree)} cette semaine.</p>
           ${nextOpenWeek(state.week + 1) != null ? '<div class="link"><button class="btn soft" data-week="' + nextOpenWeek(state.week + 1) + '">Semaine suivante disponible →</button></div>' : ''}</div>`;
       } else {
         slots = '<p class="sub" style="text-align:center;margin-top:8px">Choisis un jour pour voir les heures libres.</p>';
       }
       body = `<div class="days">${dayBtns}</div>${slots}`;
     }
-    return `<h2>Choisis ton créneau</h2><p class="sub">${esc(p.nom)} <span class="chip">${duree(p.duree)}</span></p>
+    return `<h1 class="pt" tabindex="-1">Choisis ton créneau</h1><p class="sub">${esc(p.nom)} <span class="chip">${duree(p.duree)}</span></p>
       <div class="weekbar"><button class="round" data-week="${state.week - 1}" ${state.week === 0 ? 'disabled' : ''} aria-label="Semaine précédente">‹</button>
         <strong>${range}</strong>
         <button class="round" data-week="${state.week + 1}" ${state.week >= weeks.length - 1 ? 'disabled' : ''} aria-label="Semaine suivante">›</button></div>
       ${body}
-      ${state.error ? `<div class="error">${esc(state.error)}</div>` : ''}
+      ${state.error ? `<div class="error" role="alert">${esc(state.error)}</div>` : ''}
       <div class="actions"><button class="btn ghost" data-go="service">Retour</button>
         <button class="btn primary" data-next="slot" ${state.date && state.heure ? '' : 'disabled'}>Continuer</button></div>`;
   }
@@ -516,24 +535,24 @@
   function viewForm() {
     const f = state.form;
     if (state.rdv) {
-      return `<h2>Confirmer le changement</h2><p class="sub">Ton nouveau rendez-vous :</p>${recap()}
-        ${state.error ? `<div class="error">${esc(state.error)}</div>` : ''}
+      return `<h1 class="pt" tabindex="-1">Confirmer le changement</h1><p class="sub">Ton nouveau rendez-vous :</p>${recap()}
+        ${state.error ? `<div class="error" role="alert">${esc(state.error)}</div>` : ''}
         <div class="actions"><button class="btn ghost" data-go="slot">Retour</button>
           <button class="btn primary" id="submit">${state.busy ? '<span class="spin"></span>Un instant…' : 'Confirmer'}</button></div>`;
     }
-    return `<h2>Tes infos</h2><p class="sub">Pour confirmer ton rendez-vous et te l'envoyer par e‑mail.</p>${recap()}
+    return `<h1 class="pt" tabindex="-1">Tes infos</h1><p class="sub">Pour confirmer ton rendez-vous et te l'envoyer par e‑mail.</p>${recap()}
       <form id="form" novalidate>
-        <div class="field"><label for="nom">Prénom et nom</label><input id="nom" name="nom" autocomplete="name" required value="${esc(f.nom)}" placeholder="Julie Dupont"></div>
-        <div class="field"><label for="tel">Téléphone</label><input id="tel" name="tel" type="tel" autocomplete="tel" required value="${esc(f.tel)}" placeholder="0470 12 34 56"></div>
-        <div class="field"><label for="email">E‑mail <span class="hint">pour ta confirmation</span></label><input id="email" name="email" type="email" autocomplete="email" required value="${esc(f.email)}" placeholder="julie@exemple.be"></div>
-        <div class="field"><label for="note">Un petit mot <span class="hint">facultatif</span></label><textarea id="note" name="note" placeholder="Couleur, inspiration, allergie…">${esc(f.note)}</textarea></div>
+        <div class="field"><label for="nom">Prénom et nom</label><input id="nom" name="nom" autocomplete="name" required value="${esc(f.nom)}" placeholder="Ex. : Julie Dupont"></div>
+        <div class="field"><label for="tel">Téléphone</label><input id="tel" name="tel" type="tel" autocomplete="tel" required value="${esc(f.tel)}" placeholder="Ex. : 0470 12 34 56"></div>
+        <div class="field"><label for="email">E‑mail <span class="hint">pour ta confirmation</span></label><input id="email" name="email" type="email" autocomplete="email" required value="${esc(f.email)}" placeholder="Ex. : julie@exemple.be"></div>
+        <div class="field"><label for="note">Un petit mot <span class="hint">facultatif</span></label><textarea id="note" name="note" placeholder="Ex. : couleur, inspiration, allergie…">${esc(f.note)}</textarea></div>
         <label class="check-row"><input type="checkbox" name="rappels" ${f.rappels ? 'checked' : ''}>
           <span>Je veux recevoir un rappel par e‑mail <b>la veille</b> et <b>1&nbsp;h avant</b> mon rendez-vous</span></label>
         <label class="check-row"><input type="checkbox" name="nouvelles" ${f.nouvelles ? 'checked' : ''}>
           <span><b>Tiens-moi au courant</b> quand Anna ouvre de nouveaux créneaux <span class="hint" style="margin:0">(désinscription en un clic)</span></span></label>
         <p class="privacy">Tes coordonnées servent uniquement à gérer ton rendez-vous (confirmation, rappels, changement). Elles ne sont jamais partagées.</p>
         <div class="hp" aria-hidden="true"><label for="site">Ne pas remplir</label><input id="site" name="site" tabindex="-1" autocomplete="off"></div>
-        ${state.error ? `<div class="error">${esc(state.error)}</div>` : ''}
+        ${state.error ? `<div class="error" role="alert">${esc(state.error)}</div>` : ''}
         <div class="actions"><button type="button" class="btn ghost" data-go="slot">Retour</button>
           <button type="submit" class="btn primary" id="submit">${state.busy ? '<span class="spin"></span>Un instant…' : 'Confirmer'}</button></div>
       </form>`;
@@ -543,7 +562,7 @@
   function viewDone() {
     const r = state.done, s = state.salon;
     const modif = state.rdv ? 'C\'est noté, ton rendez-vous est modifié.' : 'Ton rendez-vous est confirmé.';
-    return `<div class="done"><div class="check">${CHECK}</div><h2>${state.rdv ? 'C\'est modifié' : 'C\'est réservé'}, ${esc(r.prenom)} !</h2>
+    return `<div class="done"><div class="check">${CHECK}</div><h1 class="pt" tabindex="-1">${state.rdv ? 'C\'est modifié' : 'C\'est réservé'}, ${esc(r.prenom)} !</h1>
       <p class="sub" style="margin:6px 0 0">${modif} À très vite.</p>
       <div class="recap"><div><span>Prestation</span><b>${esc(r.prestation)}</b></div>
         <div><span>Date</span><b>${cap(longDate(r.date))}</b></div><div><span>Heure</span><b>${hm(r.heure)}</b></div><div><span>Durée</span><b>${duree(r.duree)}</b></div>
@@ -610,12 +629,12 @@
   function viewManage() {
     const r = state.rdv, s = state.salon;
     if (r.statut !== 'confirme') {
-      return `<div class="notice"><div class="big">🌸</div><h3>Rendez-vous annulé</h3>
+      return `<div class="notice"><div class="big">🌸</div><h1 class="nt" tabindex="-1">Rendez-vous annulé</h1>
         <p>Ton rendez-vous du ${longDate(r.date)} à ${hm(r.heure)} est annulé.</p>
         <div class="link"><a class="btn soft" style="display:inline-block;text-decoration:none" href="${home}#reserver">Prendre un nouveau rendez-vous</a></div></div>`;
     }
     const contact = s.telephone ? ` au <a href="tel:${esc(telHref(s.telephone))}">${esc(s.telephone)}</a>` : ' en répondant à ton e‑mail de confirmation';
-    return `<h2>Ton rendez-vous</h2><p class="sub">Bonjour ${esc(r.prenom)}</p>
+    return `<h1 class="pt" tabindex="-1">Ton rendez-vous</h1><p class="sub">Bonjour ${esc(r.prenom)}</p>
       ${r.demande ? '<div class="optin" style="margin:0 0 22px;text-align:left"><p style="margin:0">Anna te propose de choisir un autre créneau. Ton rendez-vous actuel reste réservé tant que tu n\'as pas choisi.</p></div>' : ''}
       <div class="recap"><div><span>Prestation</span><b>${esc(r.prestation)}</b></div>
         <div><span>Date</span><b>${cap(longDate(r.date))}</b></div><div><span>Heure</span><b>${hm(r.heure)}</b></div><div><span>Durée</span><b>${duree(r.duree)}</b></div>
@@ -624,7 +643,7 @@
         ${r.acces ? `<div><span>Accès</span><b>${esc(r.acces)}</b></div>` : ''}</div>
       ${r.demande ? '' : addCal(r, manage.t)}
       ${r.modifiable ? `
-        ${state.error ? `<div class="error">${esc(state.error)}</div>` : ''}
+        ${state.error ? `<div class="error" role="alert">${esc(state.error)}</div>` : ''}
         <div class="actions"><button class="btn primary" data-go="service">Changer de créneau</button></div>
         <div style="text-align:center;margin-top:8px">${state.confirmCancel
           ? '<p class="small" style="margin:6px 0 10px">Tu es sûre ? Le créneau sera libéré et Anna sera prévenue.</p><div class="actions" style="margin-top:0"><button class="btn ghost" id="keep">Non, garder</button><button class="btn danger" id="cancel">' + (state.busy ? 'Un instant…' : 'Oui, annuler') + '</button></div>'
@@ -653,6 +672,7 @@
       state.heure = b.dataset.heure; render();
       const n = app.querySelector('[data-next]'); if (n) n.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
+    app.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { state.step = b.dataset.step; state.error = ''; render(); scrollTop(); });
     app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { state.step = b.dataset.go; state.error = ''; state.confirmCancel = false; render(); scrollTop(); });
     const next = app.querySelector('[data-next]');
     if (next) next.onclick = () => { state.step = 'form'; state.error = ''; render(); scrollTop(); };
@@ -744,7 +764,9 @@
   function renderA() {
     const v = { list: aList, detail: aDetail, move: aMove, cancel: aCancel, ask: aAsk, ok: aOk }[A.view];
     app.innerHTML = '<div class="' + (A.view !== A.last ? 'view' : '') + '">' + v() + '</div>'; // fondu seulement en changeant d'écran
+    const changed = A.view !== A.last;
     A.last = A.view;
+    if (changed) { const h = app.querySelector('h1'); if (h) h.focus({ preventScroll: true }); }
     app.querySelectorAll('[data-a]').forEach(b => b.onclick = () => aAction(b.dataset.a, b.dataset.v));
     app.querySelectorAll('[data-in]').forEach(i => { i.oninput = () => { A[i.dataset.in] = i.value; }; });
     const sel = app.querySelector('select[data-presta]');
@@ -774,7 +796,7 @@
         <span class="go">›</span></button>`;
     }).join('');
     const wks = A.data.semaines.map(w => { const x = d(w.lundi); return `<span class="wk ${w.fixee ? 'on' : ''}">${x.getDate()} ${MC[x.getMonth()]}</span>`; }).join('');
-    return `<h2>Mes rendez-vous</h2><p class="sub">${items.length ? items.length + ' à venir' : 'Aucun rendez-vous à venir pour l\'instant.'}</p>
+    return `<h1 class="pt" tabindex="-1">Mes rendez-vous</h1><p class="sub">${items.length ? items.length + ' à venir' : 'Aucun rendez-vous à venir pour l\'instant.'}</p>
       ${rows}
       ${ag.length ? '<p class="small" style="margin:14px 0 0">Les clientes notées à la main dans ton agenda Google s\'affichent ici pour info : elles n\'ont pas réservé sur le site, donc je n\'ai pas leurs coordonnées. Pour les déplacer, change-les dans ton agenda.</p>' : ''}
       <div style="margin-top:34px"><p class="lbl">Semaines ouvertes sur le site</p><div class="wks">${wks}</div>
@@ -783,7 +805,7 @@
 
   function aDetail() {
     const r = cur();
-    return `<h2>${esc(r.nom)}</h2><p class="sub">${cap(longDate(r.date))} à ${hm(r.heure)}</p>
+    return `<h1 class="pt" tabindex="-1">${esc(r.nom)}</h1><p class="sub">${cap(longDate(r.date))} à ${hm(r.heure)}</p>
       ${r.demande ? '<div class="optin" style="margin:0 0 22px;text-align:left"><p style="margin:0">Tu lui as demandé de choisir un autre créneau. Son rendez-vous reste réservé en attendant ; je te préviens sur Telegram dès qu\'elle change.</p></div>' : ''}
       <div class="recap"><div><span>Prestation</span><b>${esc(r.prestation)}</b></div><div><span>Durée</span><b>${duree(r.duree)}</b></div>
         ${r.prix != null ? `<div><span>Prix</span><b>${prix(r)}</b></div>` : ''}
@@ -827,40 +849,40 @@
         <div class="field"><label for="lh">Heure</label><input id="lh" type="time" step="900" data-in="lheure" value="${esc(A.lheure)}"></div></div>
         <p class="small" style="margin-top:0">N'importe quelle heure, même en dehors de tes horaires, tant que tu n'as rien d'autre à ce moment-là.</p>`;
     }
-    return `<h2>Déplacer ${esc(r.prenom)}</h2><p class="sub">Aujourd'hui : ${longDate(r.date)} à ${hm(r.heure)}</p>
+    return `<h1 class="pt" tabindex="-1">Déplacer ${esc(r.prenom)}</h1><p class="sub">Aujourd'hui : ${longDate(r.date)} à ${hm(r.heure)}</p>
       <div class="field"><label for="ap">Prestation</label><select id="ap" data-presta>${options}</select></div>
       ${picker}
       <p style="text-align:center;margin:18px 0 0"><button class="linkbtn" data-a="libre">${A.libre ? 'Choisir parmi mes créneaux libres' : 'Une autre heure (hors de mes horaires)'}</button></p>
       ${aMessage(r.prenom)}
-      ${A.error ? `<div class="error">${esc(A.error)}</div>` : ''}
+      ${A.error ? `<div class="error" role="alert">${esc(A.error)}</div>` : ''}
       <div class="actions"><button class="btn ghost" data-a="detail">Retour</button>
         <button class="btn primary" data-a="domove">${A.busy ? '<span class="spin"></span>Un instant…' : 'Déplacer et prévenir'}</button></div>`;
   }
 
   function aCancel() {
     const r = cur();
-    return `<h2>Annuler ?</h2><p class="sub">${esc(r.nom)}, ${longDate(r.date)} à ${hm(r.heure)}</p>
+    return `<h1 class="pt" tabindex="-1">Annuler ?</h1><p class="sub">${esc(r.nom)}, ${longDate(r.date)} à ${hm(r.heure)}</p>
       <p class="small">Le rendez-vous est retiré de ton agenda, le créneau redevient libre sur ton site, et ${esc(r.prenom)} reçoit un e‑mail
         avec un lien pour reprendre un rendez-vous.</p>
       ${aMessage(r.prenom)}
-      ${A.error ? `<div class="error">${esc(A.error)}</div>` : ''}
+      ${A.error ? `<div class="error" role="alert">${esc(A.error)}</div>` : ''}
       <div class="actions"><button class="btn ghost" data-a="detail">Retour</button>
         <button class="btn danger" data-a="docancel">${A.busy ? 'Un instant…' : 'Annuler et prévenir'}</button></div>`;
   }
 
   function aAsk() {
     const r = cur();
-    return `<h2>Autre créneau</h2><p class="sub">${esc(r.nom)}, ${longDate(r.date)} à ${hm(r.heure)}</p>
+    return `<h1 class="pt" tabindex="-1">Autre créneau</h1><p class="sub">${esc(r.nom)}, ${longDate(r.date)} à ${hm(r.heure)}</p>
       <p class="small">${esc(r.prenom)} reçoit un e‑mail avec un lien pour choisir elle-même un nouveau créneau sur ton site (même à moins de 24 h).
         Son rendez-vous actuel reste réservé tant qu'elle n'a pas choisi, et tu es prévenue sur Telegram dès qu'elle change.</p>
       ${aMessage(r.prenom)}
-      ${A.error ? `<div class="error">${esc(A.error)}</div>` : ''}
+      ${A.error ? `<div class="error" role="alert">${esc(A.error)}</div>` : ''}
       <div class="actions"><button class="btn ghost" data-a="detail">Retour</button>
         <button class="btn primary" data-a="doask">${A.busy ? '<span class="spin"></span>Un instant…' : 'Envoyer la demande'}</button></div>`;
   }
 
   function aOk() {
-    return `<div class="done"><div class="check">${CHECK}</div><h2>C'est fait</h2><p class="sub" style="margin:6px 0 0">${esc(A.done)}</p>
+    return `<div class="done"><div class="check">${CHECK}</div><h1 class="pt" tabindex="-1">C'est fait</h1><p class="sub" style="margin:6px 0 0">${esc(A.done)}</p>
       <div class="actions"><button class="btn primary" data-a="reload">Retour à mes rendez-vous</button></div></div>`;
   }
 
