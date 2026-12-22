@@ -132,7 +132,11 @@
   .opt .desc { grid-column: 1 / -1; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
   .opt[aria-pressed="true"] { background: var(--nude-soft); }
   .opt[aria-pressed="true"] .nm::before { content: '✓'; margin-right: 8px; }
-  .opt.none { color: var(--muted); }
+  .opt.none { grid-template-columns: 1fr; }
+  .opt.none .nm { font-family: var(--display); font-size: 19px; }
+  .panel > .opt.none + * { border-top-color: var(--field); }
+  .pick.err .sel { border-color: #b0524f; }
+  .pick-e { color: #8c3f3f; font-size: 14px; line-height: 1.5; margin: 9px 0 0; }
   .panel :focus-visible { outline-offset: -3px; }
   .pick-d { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 9px 0 0; }
   .recap.total { border: 0; background: var(--nude-soft); padding: 16px; margin-bottom: 0; }
@@ -323,7 +327,7 @@
   const manage = params.get('rdv') && params.get('t') ? { id: params.get('rdv'), t: params.get('t') } : null;
   const stop = params.get('stop');
 
-  const state = { salon: null, semaines: [], rdv: null, step: 'service', presta: null, mains: '', pieds: '', slotFor: null, week: 0, date: null, heure: null,
+  const state = { salon: null, semaines: [], rdv: null, step: 'service', presta: null, mains: '', pieds: '', pickErr: {}, slotFor: null, week: 0, date: null, heure: null,
     form: { nom: '', tel: '', email: '', note: '', rappels: true, nouvelles: false }, error: '', busy: false, done: null };
 
   // ── outils ──
@@ -346,10 +350,22 @@
   }
   const presta = () => combo(state.presta);
   const base = id => id ? state.salon.prestations.find(p => p.id === id) : null;
-  const composer = () => [state.mains, state.pieds].filter(Boolean).join(',') || null;
-  function decompose(id) { // « pose,pieds » → mains, pieds
+  // Mains et pieds se choisissent chacun : une prestation, ou AUCUNE (jamais réservée ni comptée). '' = pas encore choisi.
+  const AUCUNE = '-';
+  const composer = () => [state.mains, state.pieds].filter(x => x && x !== AUCUNE).join(',') || null;
+  const ZONES = { mains: 'les mains', pieds: 'les pieds' };
+  // Ce qui empêche de continuer : un champ sans choix, ou « aucune » des deux côtés.
+  function choixManquant() {
+    const err = {};
+    Object.keys(ZONES).forEach(z => { if (!state[z]) err[z] = 'Choisis une prestation pour ' + ZONES[z] + ', ou « Aucune prestation ' + z + ' ».'; });
+    if (!Object.keys(err).length && !presta()) err.mains = 'Choisis au moins une prestation, pour les mains ou pour les pieds.';
+    return err;
+  }
+  const choixOk = () => !Object.keys(choixManquant()).length;
+  function decompose(id) { // « pose,pieds » → mains, pieds ; le côté sans prestation = aucune (déjà choisi)
     state.mains = ''; state.pieds = '';
     String(id || '').split(',').forEach(x => { const p = base(x); if (p) state[zoneOf(p)] = p.id; });
+    if (state.mains || state.pieds) Object.keys(ZONES).forEach(z => { if (!state[z]) state[z] = AUCUNE; });
   }
   // Numéro belge pour les liens « appeler » : 0474… → +32474…
   const telHref = s => { const x = String(s).replace(/[^\d+]/g, ''); return x.startsWith('00') ? '+' + x.slice(2) : x.startsWith('0') ? '+32' + x.slice(1) : x; };
@@ -470,8 +486,8 @@
   function reachable(k) {
     if (state.step === 'done') return false;
     if (k === 0) return true;
-    if (k === 1) return !!presta();
-    if (k === 2) return !!(presta() && state.slotFor === state.presta && state.date && state.heure);
+    if (k === 1) return choixOk();
+    if (k === 2) return !!(choixOk() && state.slotFor === state.presta && state.date && state.heure);
     return false;
   }
   function stepsBar(from) {
@@ -511,7 +527,7 @@
     const s = state.salon, p = presta();
     // Une case qui s'ouvre sur les catégories ; chaque catégorie se déplie sur ses prestations (une seule ouverte à la fois).
     const field = (zone, label, vide) => {
-      const val = state[zone], cur = base(val), cats = [];
+      const val = state[zone], cur = base(val), cats = [], err = state.pickErr[zone];
       s.prestations.filter(x => zoneOf(x) === zone).forEach(x => { let c = cats.find(y => y.nom === x.categorie); if (!c) cats.push(c = { nom: x.categorie, items: [] }); c.items.push(x); });
       const opt = (x, nom) => `<button type="button" class="opt" data-zone="${zone}" data-pick="${esc(x.id)}" aria-pressed="${x.id === val}"><span class="nm">${esc(nom)}</span>
           <span class="p">${x.prix != null ? prix(x) + ' · ' : ''}${duree(x.duree)}</span>${x.description ? `<span class="desc">${esc(x.description)}</span>` : ''}</button>`;
@@ -523,22 +539,24 @@
           <div class="opts" id="c-${zone}-${k}" ${ouverte ? '' : 'hidden'}>${d ? `<p class="opts-d">${esc(d)}</p>` : ''}${c.items.map(x => opt(x, x.court || x.nom)).join('')}</div></div>`;
       }).join('');
       const d = cur ? [(s.categories || {})[cur.categorie], cur.description].filter(Boolean).join(' ') : '';
-      return `<div class="pick"><p class="lbl" id="l-${zone}">${label}</p>
-        <button type="button" class="sel" id="s-${zone}" aria-expanded="false" aria-controls="p-${zone}" aria-labelledby="l-${zone} v-${zone}">
-          ${cur ? `<span class="sel-v" id="v-${zone}">${esc(cur.nom)} <small>${cur.prix != null ? prix(cur) + ' · ' : ''}${duree(cur.duree)}</small></span>` : `<span class="sel-v vide" id="v-${zone}">Choisir</span>`}
+      const aucune = `<button type="button" class="opt none" data-zone="${zone}" data-pick="${AUCUNE}" aria-pressed="${val === AUCUNE}"><span class="nm">${vide}</span></button>`;
+      return `<div class="pick${err ? ' err' : ''}"><p class="lbl" id="l-${zone}">${label}</p>
+        <button type="button" class="sel" id="s-${zone}" aria-expanded="false" aria-controls="p-${zone}" aria-labelledby="l-${zone} v-${zone}"${err ? ` aria-invalid="true" aria-describedby="e-${zone}"` : ''}>
+          ${cur ? `<span class="sel-v" id="v-${zone}">${esc(cur.nom)} <small>${cur.prix != null ? prix(cur) + ' · ' : ''}${duree(cur.duree)}</small></span>`
+            : val === AUCUNE ? `<span class="sel-v" id="v-${zone}">${vide}</span>` : `<span class="sel-v vide" id="v-${zone}">Choisir</span>`}
           <span class="chev" aria-hidden="true"></span></button>
-        <div class="panel" id="p-${zone}" hidden>${liste}${cur ? `<button type="button" class="opt none" data-zone="${zone}" data-pick="">${vide}</button>` : ''}</div>
-        ${d ? `<p class="pick-d">${esc(d)}</p>` : ''}</div>`;
+        <div class="panel" id="p-${zone}" hidden>${aucune}${liste}</div>
+        ${err ? `<p class="pick-e" id="e-${zone}" role="alert">${esc(err)}</p>` : d ? `<p class="pick-d">${esc(d)}</p>` : ''}</div>`;
     };
     const total = p ? `<div class="recap total"><div><span>Durée</span><b>${duree(p.duree)}</b></div>${p.prix != null ? `<div><span>Prix</span><b>${prix(p)}</b></div>` : ''}</div>` : '';
     return `<h1 class="pt" tabindex="-1">${state.rdv ? 'Ta prestation' : 'Choisis ta prestation'}</h1>
-      <p class="sub">${state.rdv ? 'Garde la même ou choisis-en une autre.' : 'Pour les mains, les pieds, ou les deux à la suite.'}</p>
-      ${field('mains', 'Pour les mains', 'Rien pour les mains')}
-      ${field('pieds', 'Pour les pieds', 'Rien pour les pieds')}
+      <p class="sub">${state.rdv ? 'Garde la même ou choisis-en une autre.' : 'Pour les mains, les pieds, ou les deux à la suite. Si tu ne veux rien d\'un côté, choisis « Aucune prestation ».'}</p>
+      ${field('mains', 'Pour les mains', 'Aucune prestation mains')}
+      ${field('pieds', 'Pour les pieds', 'Aucune prestation pieds')}
       ${total}
       ${s.note_tarifs ? `<p class="small tarifs">${esc(s.note_tarifs)}</p>` : ''}
       <div class="actions">${state.rdv ? '<button class="btn ghost" data-go="manage">Retour</button>' : ''}
-        <button class="btn primary" data-continue ${p ? '' : 'disabled'}>Continuer</button></div>`;
+        <button class="btn primary" data-continue>Continuer</button></div>`;
   }
 
   // ── 2. Créneau ──
@@ -773,11 +791,18 @@
     });
     app.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
       const zone = b.dataset.zone; state[zone] = b.dataset.pick; state.presta = composer(); state.error = '';
+      state.pickErr = {}; // l'erreur « aucune des deux côtés » se règle aussi depuis l'autre champ
       render(); const s = document.getElementById('s-' + zone); s.focus({ preventScroll: true });
       if (s.getBoundingClientRect().top < 110) window.scrollBy(0, s.getBoundingClientRect().top - 110);
     });
     const cont = app.querySelector('[data-continue]');
-    if (cont) cont.onclick = () => { if (presta()) goSlot(); };
+    if (cont) cont.onclick = () => {
+      state.pickErr = choixManquant();
+      const z = Object.keys(state.pickErr)[0];
+      if (!z) return goSlot();
+      render(); const s = document.getElementById('s-' + z);
+      s.scrollIntoView({ block: 'center' }); s.focus({ preventScroll: true });
+    };
     const ex = document.getElementById('exemples');
     if (ex) ex.onclick = exemples;
     app.querySelectorAll('[data-week]').forEach(b => b.onclick = () => {
@@ -821,6 +846,7 @@
 
   // Vers les créneaux : même prestation qu'avant → on garde le jour et l'heure choisis ; sinon le premier jour libre pour sa durée.
   function goSlot() {
+    if (!choixOk()) { state.step = 'service'; return render(); }
     state.error = '';
     if (state.slotFor !== state.presta || !state.date) {
       state.heure = null;
