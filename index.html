@@ -327,7 +327,37 @@
   const manage = params.get('rdv') && params.get('t') ? { id: params.get('rdv'), t: params.get('t') } : null;
   const stop = params.get('stop');
 
-  const state = { salon: null, semaines: [], rdv: null, step: 'service', presta: null, mains: '', pieds: '', pickErr: {}, slotFor: null, week: 0, date: null, heure: null,
+  // Les prestations, pour les afficher sans attendre le bot. Même contenu que CONFIG.SALON dans Code.gs (tests/test-site.js le vérifie) :
+  // dès que le bot répond, ce sont ses prestations, durées et prix qui comptent. Jamais de créneaux ici : ils viennent toujours du bot.
+  const SALON = {
+    "nom": "Anna Nails",
+    "accroche": "Prothésiste ongulaire · sur rendez-vous",
+    "instagram": null,
+    "telephone": "0474 22 37 72",
+    "delai_modif_heures": 24,
+    "prestations": [
+      {"id":"pose","nom":"Pose gel complète","court":"Sans nail art","categorie":"Pose gel complète","duree":120,"prix":55,"description":"","zone":"mains"},
+      {"id":"pose-art","nom":"Pose gel complète, nail art simple","court":"Nail art simple","categorie":"Pose gel complète","duree":120,"prix":60,"description":"French, ou nail art, strass ou bijoux sur 2 doigts.","zone":"mains"},
+      {"id":"pose-art-full","nom":"Pose gel complète, nail art full","court":"Nail art full","categorie":"Pose gel complète","duree":150,"prix":65,"description":"Nail art, strass ou bijoux sur 3 doigts ou plus.","zone":"mains"},
+      {"id":"gainage","nom":"Gainage ongles naturels","court":"Sans nail art","categorie":"Gainage ongles naturels","duree":90,"prix":40,"description":"","zone":"mains"},
+      {"id":"gainage-art","nom":"Gainage, nail art simple","court":"Nail art simple","categorie":"Gainage ongles naturels","duree":90,"prix":45,"description":"French, ou nail art, strass ou bijoux sur 2 doigts.","zone":"mains"},
+      {"id":"gainage-art-full","nom":"Gainage, nail art full","court":"Nail art full","categorie":"Gainage ongles naturels","duree":120,"prix":50,"description":"Nail art, strass ou bijoux sur 3 doigts ou plus.","zone":"mains"},
+      {"id":"retouche","nom":"Retouche classique","court":"Retouche classique","categorie":"Retouches","duree":90,"prix":45,"description":"Couleur unique ou gel.","zone":"mains"},
+      {"id":"retouche-art-court","nom":"Retouche, nail art simple, ongles courts","court":"Nail art simple, ongles courts","categorie":"Retouches","duree":90,"prix":45,"description":"French, ou nail art, strass ou bijoux sur 2 doigts.","zone":"mains"},
+      {"id":"retouche-art-long","nom":"Retouche, nail art simple, ongles mi-longs ou longs","court":"Nail art simple, ongles mi-longs ou longs","categorie":"Retouches","duree":120,"prix":50,"description":"French, ou nail art, strass ou bijoux sur 2 doigts.","zone":"mains"},
+      {"id":"retouche-full-court","nom":"Retouche, nail art full, ongles courts","court":"Nail art full, ongles courts","categorie":"Retouches","duree":150,"prix":50,"description":"Nail art, strass ou bijoux sur 3 doigts ou plus.","zone":"mains"},
+      {"id":"retouche-full-long","nom":"Retouche, nail art full, ongles longs","court":"Nail art full, ongles longs","categorie":"Retouches","duree":150,"prix":55,"description":"Nail art, strass ou bijoux sur 3 doigts ou plus.","zone":"mains"},
+      {"id":"depose","nom":"Dépose","court":"Retirer le gel ou la pose","categorie":"Dépose","duree":60,"prix":15,"description":"Retirer ton gel ou ta pose et laisser tes ongles au naturel.","zone":"mains"},
+      {"id":"pieds","nom":"Pieds, couleur simple ou French","court":"Couleur simple ou French","categorie":"Pieds","duree":45,"prix":25,"description":"Sur ongles naturels.","zone":"pieds"},
+      {"id":"pieds-rallongement","nom":"Pieds, rallongement et couleur ou French","court":"Rallongement et couleur ou French","categorie":"Pieds","duree":60,"prix":35,"description":"","zone":"pieds"}
+    ],
+    "categories": {"Pose gel complète":"Rallongement capsules.","Gainage ongles naturels":"Aucun rallongement.","Retouches":"Tu as déjà du gel posé par Anna et tu veux refaire une pose dessus. Pose faite ailleurs : choisis une pose complète."},
+    "note_tarifs": "Ongles cassés : pas de supplément, mais à partir de 4 ongles cassés, c'est le prix d'une nouvelle pose. Pose faite ailleurs : prix d'une nouvelle pose.",
+    "adresse": "Clos Marie-Thérèse d'Autriche, 7011 Ghlin"
+  };
+
+  // dispo : où en sont les créneaux du bot, 'charge' (en route), 'ok' (reçus) ou 'erreur'. Sans 'ok', aucun créneau ne s'affiche ni ne se réserve.
+  const state = { salon: null, semaines: [], dispo: 'charge', dispoErr: null, rdv: null, step: 'service', presta: null, mains: '', pieds: '', pickErr: {}, slotFor: null, week: 0, date: null, heure: null,
     form: { nom: '', tel: '', email: '', note: '', rappels: true, nouvelles: false }, error: '', busy: false, done: null };
 
   // ── outils ──
@@ -372,10 +402,10 @@
   const slotsOf = (jour) => (jour.creneaux[presta().duree] || []);
   const prix = p => p.prix != null ? new Intl.NumberFormat('fr-BE', { style: 'currency', currency: 'EUR', maximumFractionDigits: p.prix % 1 ? 2 : 0 }).format(p.prix) : '';
 
-  async function call(action, body, query) {
+  async function call(action, body, query, max) { // max : abandon après tant de ms (lectures seulement, jamais une réservation)
     if (TEST) { query = Object.assign({ test: TEST }, query); if (body) body = Object.assign({ test: TEST }, body); }
     const url = API + '?api=' + action + (query ? '&' + new URLSearchParams(query) : '');
-    const res = await fetch(url, body ? { method: 'POST', body: JSON.stringify(body) } : {});
+    const res = await fetch(url, body ? { method: 'POST', body: JSON.stringify(body) } : max ? { signal: limite(max) } : {});
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const text = await res.text();
     try { return JSON.parse(text); } catch (e) {
@@ -383,6 +413,8 @@
       const err = new Error('pas-active'); err.pasActive = true; throw err;
     }
   }
+
+  const limite = ms => { const a = new AbortController(); setTimeout(() => a.abort(), ms); return a.signal; };
 
   // Accueil ou réservation : l'adresse se termine par #reserver sur l'écran de réservation (le bouton « retour » du téléphone revient à l'accueil).
   // #anna : l'espace d'Anna (lien privé reçu sur Telegram ; la clé est gardée sur son téléphone puis retirée de l'adresse).
@@ -432,19 +464,58 @@
 
   async function load() {
     if (stop) return unsubscribe();
+    if (!manage) { // les prestations tout de suite, les créneaux pendant qu'elle choisit
+      if (!state.salon) applySalon(SALON);
+      if (state.step === 'form') state.step = 'slot';
+      loadDispos();
+      return render();
+    }
     const g = gen;
     try {
-      const data = manage ? await call('rdv', null, { id: manage.id, t: manage.t }) : await call('site');
+      const data = await call('rdv', null, { id: manage.id, t: manage.t });
       if (g !== gen) return;
       if (data.salon) applySalon(data.salon);
       if (data.erreur) return renderMessage('🌸', 'Oups', data.erreur, true);
-      state.semaines = data.semaines || [];
-      if (manage) { state.rdv = data.rdv; decompose(data.rdv.prestation_id); state.presta = composer(); state.step = 'manage'; }
+      state.semaines = data.semaines || []; state.dispo = 'ok';
+      state.rdv = data.rdv; decompose(data.rdv.prestation_id); state.presta = composer(); state.step = 'manage';
       render();
     } catch (e) {
       if (g !== gen) return;
       if (e.pasActive) return renderMessage('🌸', 'Bientôt disponible', 'La réservation en ligne n\'est pas encore activée. En attendant, contacte Anna directement.');
       renderMessage('🌧', 'Connexion impossible', 'Le calendrier n\'a pas pu se charger. Vérifie ta connexion et réessaie.', false, true);
+    }
+  }
+
+  // Les créneaux libres, demandés au bot en arrière-plan. Les anciens créneaux et l'heure choisie sont effacés dès le départ,
+  // et seule la dernière demande compte.
+  let demande = 0;
+  async function loadDispos() {
+    const n = ++demande, g = gen;
+    state.semaines = []; state.heure = null; state.dispo = 'charge'; state.dispoErr = null;
+    let data = null, err = null;
+    try {
+      data = manage ? await call('rdv', null, { id: manage.id, t: manage.t }, 45000) : await call('site', null, null, 45000);
+      if (data.erreur || !(data.semaines || []).length) err = { titre: 'Oups', texte: data.erreur || 'Le calendrier n\'a pas pu se charger. Réessaie dans un instant.' };
+    } catch (e) {
+      err = e.pasActive ? { titre: 'Bientôt disponible', texte: 'La réservation en ligne n\'est pas encore activée. En attendant, contacte Anna directement.' }
+        : { titre: 'Connexion impossible', texte: 'Le calendrier n\'a pas pu se charger. Vérifie ta connexion et réessaie.' };
+    }
+    if (n !== demande || g !== gen) return;
+    const change = !!(data && data.salon) && JSON.stringify(data.salon) !== JSON.stringify(state.salon);
+    if (change) applySalon(data.salon);
+    if (manage && data && data.rdv && data.rdv.statut !== 'confirme') { state.rdv = data.rdv; state.step = 'manage'; return render(); } // annulé entre-temps
+    if (err) { state.dispo = 'erreur'; state.dispoErr = err; } else { state.dispo = 'ok'; state.semaines = data.semaines; }
+    // Une prestation retirée depuis : elle choisit à nouveau.
+    if (change) {
+      Object.keys(ZONES).forEach(z => { if (state[z] && state[z] !== AUCUNE && !base(state[z])) state[z] = ''; });
+      state.presta = composer();
+      if (state.step === 'slot' && !choixOk()) { state.pickErr = choixManquant(); state.step = 'service'; }
+    }
+    if (state.step === 'slot') { if (!err) choisirJour(); return render(); }
+    if (state.step === 'service' && change) { // prix ou prestations mis à jour : la liste ouverte le reste
+      const ouverts = [...app.querySelectorAll('[aria-expanded="true"]')].map(b => b.getAttribute('aria-controls'));
+      render();
+      ouverts.forEach(id => { const b = app.querySelector('[aria-controls="' + id + '"]'); if (b) { b.setAttribute('aria-expanded', 'true'); document.getElementById(id).hidden = false; } });
     }
   }
 
@@ -487,7 +558,7 @@
     if (state.step === 'done') return false;
     if (k === 0) return true;
     if (k === 1) return choixOk();
-    if (k === 2) return !!(choixOk() && state.slotFor === state.presta && state.date && state.heure);
+    if (k === 2) return !!(choixOk() && state.dispo === 'ok' && state.slotFor === state.presta && state.date && state.heure);
     return false;
   }
   function stepsBar(from) {
@@ -568,7 +639,19 @@
     return null;
   }
 
+  // Créneaux pas encore là : on le dit, et on ne peut pas continuer.
+  function viewAttente() {
+    const p = presta(), e = state.dispoErr;
+    return `<h1 class="pt" tabindex="-1">Choisis ton créneau</h1><p class="sub">${esc(p.nom)} <span class="chip">${duree(p.duree)}</span></p>
+      ${state.error ? `<div class="error" role="alert" style="margin:0 0 22px">${esc(state.error)}</div>` : ''}
+      ${e ? `<div class="notice" role="alert"><h2>${esc(e.titre)}</h2><p>${esc(e.texte)}</p><div class="link"><button class="btn soft" data-recharger>Réessayer</button></div></div>`
+        : '<p class="sub" role="status">Recherche des créneaux libres…</p><div class="skel"></div><div class="skel"></div><div class="skel"></div>'}
+      <div class="actions"><button class="btn ghost" data-go="service">Retour</button>
+        <button class="btn primary" disabled>Continuer</button></div>`;
+  }
+
   function viewSlot() {
+    if (state.dispo !== 'ok') return viewAttente();
     const weeks = state.semaines, wk = weeks[state.week], p = presta();
     const lundi = d(wk.lundi), dim = d(wk.jours[6].date);
     const range = lundi.getMonth() === dim.getMonth()
@@ -817,6 +900,8 @@
     });
     app.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { state.error = ''; if (b.dataset.step === 'slot') return goSlot(); state.step = b.dataset.step; render(); scrollTop(); });
     app.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { state.step = b.dataset.go; state.error = ''; state.confirmCancel = false; render(); scrollTop(); });
+    const re = app.querySelector('[data-recharger]');
+    if (re) re.onclick = () => { loadDispos(); render(); };
     const next = app.querySelector('[data-next]');
     if (next) next.onclick = () => { state.step = 'form'; state.error = ''; render(); scrollTop(); };
     const form = document.getElementById('form');
@@ -848,13 +933,20 @@
   function goSlot() {
     if (!choixOk()) { state.step = 'service'; return render(); }
     state.error = '';
+    if (state.dispo === 'erreur') loadDispos(); // ça a coupé pendant qu'elle choisissait : on redemande
+    if (state.dispo === 'ok') choisirJour();
+    state.step = 'slot'; render(); scrollTop();
+  }
+  function choisirJour() {
+    const w = state.semaines.findIndex(x => x.jours.some(j => j.date === state.date));
+    if (w < 0) state.date = null; else state.week = w; // après un rechargement, le jour choisi reste affiché
     if (state.slotFor !== state.presta || !state.date) {
       state.heure = null;
       const first = firstAvailable();
       if (first) { state.week = first.w; state.date = first.date; }
       else { state.week = Math.max(0, state.semaines.findIndex(w => !w.fixee)); state.date = null; }
     }
-    state.slotFor = state.presta; state.step = 'slot'; render(); scrollTop();
+    state.slotFor = state.presta;
   }
 
   // Version test : les autres mails qu'une cliente peut recevoir, envoyés d'un coup à son adresse.
@@ -878,6 +970,7 @@
 
   async function submit(honeypot) {
     if (state.busy) return;
+    if (state.dispo !== 'ok' || !state.date || !state.heure) return goSlot();
     if (!state.rdv) { state.error = validate(); if (state.error) return render(); }
     state.busy = true; state.error = ''; render();
     try {
@@ -887,10 +980,7 @@
       state.busy = false;
       if (res.ok) { state.done = res.rdv; state.doneT = res.t || null; state.step = 'done'; render(); scrollTop(); return; }
       state.error = res.erreur || 'Petit souci, réessaie.';
-      if (res.indisponible) { // le créneau vient d'être pris : on recharge les disponibilités
-        const fresh = state.rdv ? await call('rdv', null, { id: manage.id, t: manage.t }) : await call('site');
-        state.semaines = fresh.semaines || state.semaines; state.heure = null; state.step = 'slot';
-      }
+      if (res.indisponible) { state.heure = null; state.step = 'slot'; loadDispos(); } // le créneau vient d'être pris : on recharge les disponibilités
       render();
     } catch (e) {
       state.busy = false; state.error = 'Connexion impossible. Vérifie ta connexion et réessaie.'; render();
